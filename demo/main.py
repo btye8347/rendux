@@ -124,6 +124,19 @@ def create_app() -> FastAPI:
             f'<time datetime="{now}" data-rx-time="clock">{now}</time>.</p>'
         )
 
+    @app.get("/demo/summary")
+    def demo_summary() -> dict:
+        # Any panel route can carry a summary; the header slot shows only that.
+        return {
+            "state": "ok",
+            "widget": "status_grid",
+            "props": {
+                "items": [{"label": "Alpha", "status": "ok"}, {"label": "Beta", "status": "warn"}],
+                "summary": {"headline": "1 of 2 checks slow", "status": "warn"},
+            },
+            "updated_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        }
+
     @app.get("/demo/panels/slow")
     async def panel_slow() -> dict:
         await asyncio.sleep(3)

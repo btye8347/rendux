@@ -19,11 +19,14 @@ import logging
 from rendux.core.layout import LayoutRenderer
 from rendux.core.panels import (
     PANEL_HEADER,
+    SLOT_HEADER,
+    SLOTS,
     EnvelopeError,
     error_fragment,
     render_envelope,
 )
 from rendux.core.registries import register_core_services
+from rendux.core.shell import build_header
 from rendux.core.themes import ThemeService
 from rendux.paths import static_dir, templates_dir
 from rendux.views.routes import router as views_router
@@ -116,14 +119,25 @@ def panel_response(
     *,
     ctx: dict[str, Any] | None = None,
 ) -> HTMLResponse:
-    """Render a panel envelope (``contracts/envelope.json``) as the panel's HTML."""
+    """Render a panel envelope (``contracts/envelope.json``) as the panel's HTML.
+
+    When the request carries ``X-RendUX-Slot: summary`` (the shell header status
+    slot, R-10) only ``props.summary`` is rendered.
+    """
     renderer: LayoutRenderer = request.app.state.services.get("layout_renderer")
     base = dict(request.app.state.templates.env.globals)
+    slot = request.headers.get(SLOT_HEADER)
+    slot = slot if slot in SLOTS else None
     try:
-        rendered = render_envelope(renderer, envelope, {**base, **(ctx or {})})
+        rendered = render_envelope(renderer, envelope, {**base, **(ctx or {})}, slot=slot)
     except EnvelopeError as exc:
         _log.warning("invalid panel envelope from %s: %s", request.url.path, exc)
-        rendered = error_fragment(renderer, "", "The panel answer was not valid.")
+        bad = {"state": "error", "message": "The panel answer was not valid."}
+        rendered = (
+            render_envelope(renderer, bad, slot=slot, validate=False)
+            if slot
+            else error_fragment(renderer, "", "The panel answer was not valid.")
+        )
     return HTMLResponse(rendered.html, headers=rendered.headers)
 
 
@@ -302,6 +316,8 @@ def render_view(
     svc: ViewConfigService = request.app.state.services.get("views")
     shell = svc.get_shell_view(view_id)
     ws = svc.resolve_workspace(view_id)
+    layout_renderer: LayoutRenderer = request.app.state.services.get("layout_renderer")
+    rx_header = build_header(shell.get("header"), strict=layout_renderer.strict)
 
     if ws["kind"] == "layout":
         renderer: LayoutRenderer = request.app.state.services.get("layout_renderer")
@@ -316,10 +332,11 @@ def render_view(
             "view_shell": shell,
             "title": title,
             "layout_html": layout_html,
+            "rx_header": rx_header,
         }
     else:
         workspace_template = ws["value"]
-        ctx = {"view_shell": shell, "title": title}
+        ctx = {"view_shell": shell, "title": title, "rx_header": rx_header}
 
     if request.headers.get("HX-Request"):
         return tmpl.TemplateResponse(request, workspace_template, ctx)

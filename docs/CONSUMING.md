@@ -81,6 +81,24 @@ def inventory(request: Request):
 
 ---
 
+## 3a. Shell header (0.2, R-10)
+
+```yaml
+shell:
+  header:
+    title: Home
+    greeting: Hello           # optional
+    clock: 12h                # optional: 12h | 24h; ticks in the browser every minute
+    date: true                # optional
+    tz: Europe/Berlin         # optional; default is the browser's time zone
+    status: { load: /partials/summary, every: 30s }   # optional async slot
+```
+
+A view may override `header`. The status route answers an R-1 envelope; the slot
+request carries `X-RendUX-Slot: summary` and RendUX renders only `props.summary`
+(`{headline, status: ok|warn|error|info}`, allowed on every widget), so one route
+can feed both a panel and the header.
+
 ## 4. Host config layout
 
 ```

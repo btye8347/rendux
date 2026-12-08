@@ -4,6 +4,16 @@ version: 0.1.0
 shell:
   id: default
   template: chrome/shells/default.html
+  # R-10: header slots (optional). The status slot loads an R-1 envelope and
+  # shows its props.summary.
+  header:
+    title: RendUX demo
+    greeting: Hello
+    clock: 12h
+    date: true
+    status:
+      load: /demo/summary
+      every: 30s
 
 views:
   home:

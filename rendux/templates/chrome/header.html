@@ -1,0 +1,30 @@
+{# R-10: shell header slots. rx_header comes from rendux.core.shell.build_header. #}
+{% set h = rx_header %}
+<header class="shell-header">
+  <div class="shell-header-main">
+    {% if h.title %}<p class="shell-header-title">{{ h.title }}</p>{% endif %}
+    {% if h.greeting %}<p class="shell-header-greeting">{{ h.greeting }}</p>{% endif %}
+  </div>
+  <div class="shell-header-meta">
+    {% if h.date %}
+    <time class="shell-header-date" datetime="{{ h.now }}" data-rx-live="date"{% if h.tz %} data-rx-tz="{{ h.tz }}"{% endif %}></time>
+    {% endif %}
+    {% if h.clock %}
+    <time class="shell-header-clock" datetime="{{ h.now }}" data-rx-live="clock" data-rx-clock="{{ h.clock }}"{% if h.tz %} data-rx-tz="{{ h.tz }}"{% endif %}></time>
+    {% endif %}
+    {% if h.status %}
+    <div class="shell-header-status rx-panel" id="rx-shell-status"
+         data-rx-panel data-rx-slot="summary"
+         data-rx-load="{{ h.status.load }}"
+         data-rx-pause-hidden="{{ 'true' if h.status.pause_hidden else 'false' }}"
+         {% if h.status.every_ms %}data-rx-every="{{ h.status.every_ms }}"{% endif %}
+         {% if h.status.stale_after %}data-rx-stale-after="{{ h.status.stale_after }}"{% endif %}
+         aria-busy="true" aria-live="polite" aria-label="Status">
+      <div class="rx-panel-status" data-rx-panel-status></div>
+      <div class="shell-header-status-body" data-rx-panel-body>
+        <span class="rx-summary rx-summary-loading"><span class="rx-summary-dot" aria-hidden="true"></span><span class="rx-summary-headline">Checking…</span></span>
+      </div>
+    </div>
+    {% endif %}
+  </div>
+</header>

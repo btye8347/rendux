@@ -78,6 +78,8 @@ def _check_type(spec: dict[str, Any], value: Any, where: str) -> list[str]:
         if not (is_iso_datetime(value) or is_iso_date(value)):
             return [f"{where}: {value!r} is not an ISO 8601 date or date-time with offset"]
         return []
+    elif t == "int":
+        ok = isinstance(value, int) and not isinstance(value, bool) and value >= spec.get("min", 1)
     elif t == "duration":
         ok = isinstance(value, (int, str)) and not isinstance(value, bool) and bool(
             re.match(r"^\d+(ms|s|m|h)?$", str(value))
@@ -193,6 +195,17 @@ def validate_envelope(envelope: Any) -> list[str]:
     elif envelope.get("props"):
         errors.append("envelope: 'props' given without 'widget'")
     return errors
+
+
+# ── shell header (R-10) ──────────────────────────────────────────────────────
+
+
+def validate_shell_header(header: Any) -> list[str]:
+    """Validate a ``shell.header`` block."""
+    from rendux.core.contracts import load_grammar
+
+    schema = load_grammar()["shell"]["header"]["fields"]
+    return _check_fields(schema, header, "shell.header")
 
 
 # ── layout nodes ─────────────────────────────────────────────────────────────

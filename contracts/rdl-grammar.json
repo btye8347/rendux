@@ -215,5 +215,62 @@
       "--rx-size-large-cols",
       "--rx-size-large-rows"
     ]
+  },
+  "universal_props": {
+    "summary": {
+      "type": "object",
+      "required": false,
+      "description": "R-4: {headline, status: ok|warn|error|info} on any widget; shown in tiles (R-5) and the header status slot (R-10). Shape: contracts/envelope.json#summary."
+    }
+  },
+  "shell": {
+    "header": {
+      "description": "R-10: optional shell header. A view may override it.",
+      "fields": {
+        "required": {},
+        "optional": {
+          "title": {
+            "type": "string"
+          },
+          "greeting": {
+            "type": "string"
+          },
+          "clock": {
+            "type": "enum",
+            "enum": [
+              "12h",
+              "24h"
+            ]
+          },
+          "date": {
+            "type": "bool"
+          },
+          "tz": {
+            "type": "string"
+          },
+          "status": {
+            "type": "object",
+            "fields": {
+              "required": {
+                "load": {
+                  "type": "string"
+                }
+              },
+              "optional": {
+                "every": {
+                  "type": "duration"
+                },
+                "pause_hidden": {
+                  "type": "bool"
+                },
+                "stale_after": {
+                  "type": "int"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
   }
 }

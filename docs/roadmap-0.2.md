@@ -235,7 +235,7 @@ order, smallest dependency first: R-13, R-1, R-6, R-10, R-7, R-4, R-11, R-9, R-2
 | R-7 | contract agreed 2026-12-08 | — |
 | R-8 | contract agreed 2026-12-08 | — |
 | R-9 | contract agreed 2026-12-08 | — |
-| R-10 | contract agreed 2026-12-08 | — |
+| R-10 | built 2026-12-08 (fixtures `shell-header/`, `summary/`) | — |
 | R-11 | contract agreed 2026-12-08 | — |
 | R-12 | contract agreed 2026-12-08 | — |
 | R-13 | released in a1 (fixtures `csrf/`) | v0.2.0a1 |

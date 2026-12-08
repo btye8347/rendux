@@ -45,6 +45,7 @@ class RdlLinter:
 
   def lint_views_config(self, config: dict[str, Any]) -> list[LintIssue]:
       self.issues = []
+      self._lint_shell(config.get("shell"), "shell")
       views = config.get("views", {})
       if not isinstance(views, dict):
           self._add("error", "views", "views must be a mapping")
@@ -53,6 +54,8 @@ class RdlLinter:
       for view_id, view in views.items():
           if not isinstance(view, dict):
               continue
+          if isinstance(view.get("header"), dict):
+              self._lint_shell(view, f"views.{view_id}")
           workspace = view.get("workspace", {})
           if not isinstance(workspace, dict):
               continue
@@ -429,6 +432,15 @@ class RdlLinter:
               static_data=static_data,
               in_each=in_each,
           )
+
+  def _lint_shell(self, shell: Any, path: str) -> None:
+      """R-10: shell.header block (views may override it)."""
+      if not isinstance(shell, dict) or "header" not in shell:
+          return
+      from rendux.core.validate import validate_shell_header
+
+      for err in validate_shell_header(shell["header"]):
+          self._add("error", f"{path}.header", err)
 
   def _lint_grid_size(self, child: Any, path: str) -> Any:
       """R-6: strip a valid layout size from a grid child before linting it."""

@@ -82,6 +82,14 @@ class LayoutRenderer:
         self._env = env
         self._strict = strict
 
+    @property
+    def env(self) -> Environment:
+        return self._env
+
+    @property
+    def strict(self) -> bool:
+        return self._strict
+
     # ── public ──────────────────────────────────────────────────────────────
 
     def render(

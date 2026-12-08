@@ -395,6 +395,28 @@
     document.querySelectorAll('time[data-rx-time]').forEach(function (el) { RX.time.render(el, now); });
   }, 30000);
 
+  // ── live clock and date (R-10): tick in the browser, no server request ─
+
+  function renderLive(el) {
+    var now = new Date();
+    var kind = el.getAttribute('data-rx-live');
+    var tz = el.getAttribute('data-rx-tz') || undefined;
+    el.setAttribute('datetime', now.toISOString());
+    if (kind === 'clock') el.textContent = RX.time.clock(now, el.getAttribute('data-rx-clock') || '12h', tz);
+    else if (kind === 'date') el.textContent = RX.time.date(now, tz, 'long');
+  }
+  RX.component('[data-rx-live]', renderLive);
+  (function scheduleMinute() {
+    var wait = 60000 - (Date.now() % 60000) + 50;
+    setTimeout(function () {
+      document.querySelectorAll('[data-rx-live]').forEach(renderLive);
+      scheduleMinute();
+    }, wait);
+  })();
+  document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState === 'visible') document.querySelectorAll('[data-rx-live]').forEach(renderLive);
+  });
+
   // ── async panels (R-1) ─────────────────────────────────────────────────
   //
   // <div data-rx-panel data-rx-load="/route" data-rx-every="30000"
@@ -435,6 +457,21 @@
     wrap.appendChild(a);
     return wrap;
   }
+
+  function summaryPill(headline, status) {
+    var pill = document.createElement('span');
+    pill.className = 'rx-summary rx-summary-' + status;
+    pill.title = headline;
+    var dot = document.createElement('span');
+    dot.className = 'rx-summary-dot';
+    dot.setAttribute('aria-hidden', 'true');
+    var text = document.createElement('span');
+    text.className = 'rx-summary-headline';
+    text.textContent = headline;
+    pill.appendChild(dot); pill.appendChild(text);
+    return pill;
+  }
+  RX.summaryPill = summaryPill;
 
   function ageLabel(iso) {
     var p = document.createElement('p');
@@ -512,6 +549,8 @@
     this.controller = controller;
     var timeout = setTimeout(function () { if (controller) controller.abort(); }, PANEL_TIMEOUT_MS);
     var headers = { 'X-RendUX-Panel': this.el.id || '', 'Accept': 'text/html, application/json' };
+    var slot = this.el.getAttribute('data-rx-slot');
+    if (slot) headers['X-RendUX-Slot'] = slot;
     fetch(this.url, { headers: headers, credentials: 'same-origin', signal: controller ? controller.signal : undefined })
       .then(function (resp) {
         return resp.text().then(function (text) {
@@ -539,6 +578,19 @@
     var el = this.el;
     el.removeAttribute('aria-busy');
     this.status.textContent = '';
+    if (el.hasAttribute('data-rx-slot')) {
+      // Header status slot (R-10): the server renders a compact summary for
+      // every state; only transport failures are drawn here.
+      if (state === 'network-error' || state === 'http-error') {
+        this.body.textContent = '';
+        this.body.appendChild(summaryPill('Status unavailable', 'error'));
+        el.setAttribute('data-rx-state', 'error');
+      } else {
+        this.setBody(html);
+        el.setAttribute('data-rx-state', state);
+      }
+      return;
+    }
     if (state === 'ok' || state === 'empty') {
       this.setBody(html);
       this.body.classList.remove('rx-panel-dim');

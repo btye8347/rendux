@@ -37,9 +37,14 @@ def load_profiles() -> dict[str, dict[str, Any]]:
 
 @lru_cache(maxsize=1)
 def load_widget_registry() -> dict[str, dict[str, Any]]:
+    """Widget contracts, with grammar ``universal_props`` (0.2: ``summary``) added."""
+    universal = load_grammar().get("universal_props", {})
     registry: dict[str, dict[str, Any]] = {}
     for path in sorted(WIDGETS_DIR.glob("*.json")):
         data = _load_json(path)
+        props = data.setdefault("props", {})
+        for name, spec in universal.items():
+            props.setdefault(name, dict(spec, universal=True))
         registry[data["name"]] = data
     return registry
 

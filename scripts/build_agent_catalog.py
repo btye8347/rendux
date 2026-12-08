@@ -95,7 +95,7 @@ def build_catalog() -> dict:
         "container_types": grammar["container_types"],
         "container_props": grammar.get("container_props", {}),
     }
-    for key in ("grid_child_sizes", "shell", "page_tabs", "section_display"):
+    for key in ("grid_child_sizes", "universal_props", "shell", "page_tabs", "section_display"):
         if key in grammar:
             layout[key] = grammar[key]
     catalog = {

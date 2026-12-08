@@ -19,6 +19,8 @@ from rendux.core.validate import validate_envelope
 STATE_HEADER = "X-RendUX-State"
 UPDATED_HEADER = "X-RendUX-Updated-At"
 PANEL_HEADER = "X-RendUX-Panel"
+SLOT_HEADER = "X-RendUX-Slot"
+SLOTS = frozenset({"summary"})
 
 
 class EnvelopeError(ValueError):
@@ -39,18 +41,50 @@ class RenderedPanel:
         return out
 
 
+def render_summary(renderer: LayoutRenderer, headline: str, status: str) -> str:
+    tmpl = renderer.env.get_template("primitives/summary.html")
+    return tmpl.render(headline=headline, status=status)
+
+
+def _render_summary_slot(renderer: LayoutRenderer, envelope: dict[str, Any]) -> RenderedPanel:
+    """R-10: the header status slot shows ``props.summary`` (R-4) only."""
+    state = envelope["state"]
+    summary = (envelope.get("props") or {}).get("summary")
+    if state == "error":
+        source = envelope.get("source")
+        headline = f"Can't reach {source}" if source else (envelope.get("message") or "Status unavailable")
+        status = "error"
+    elif state == "empty":
+        headline, status = envelope.get("message") or "Nothing to report", "info"
+    elif isinstance(summary, dict):
+        headline, status = str(summary.get("headline", "")), str(summary.get("status", "info"))
+    else:
+        headline, status = envelope.get("message") or "No summary", "info"
+    return RenderedPanel(
+        html=render_summary(renderer, headline, status),
+        state=state,
+        updated_at=envelope.get("updated_at"),
+    )
+
+
 def render_envelope(
     renderer: LayoutRenderer,
     envelope: dict[str, Any],
     ctx: dict[str, Any] | None = None,
     *,
     validate: bool = True,
+    slot: str | None = None,
 ) -> RenderedPanel:
-    """Render an envelope. Raises :class:`EnvelopeError` when it is invalid."""
+    """Render an envelope. Raises :class:`EnvelopeError` when it is invalid.
+
+    ``slot="summary"`` renders only the summary pill (header status slot, R-10).
+    """
     if validate:
         errors = validate_envelope(envelope)
         if errors:
             raise EnvelopeError("; ".join(errors))
+    if slot == "summary":
+        return _render_summary_slot(renderer, envelope)
     ctx = ctx or {}
     state = envelope["state"]
     updated_at = envelope.get("updated_at")

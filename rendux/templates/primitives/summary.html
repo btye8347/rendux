@@ -1,0 +1,7 @@
+{# R-4/R-10: compact summary pill. Params: headline, status (ok|warn|error|info). #}
+{% set _st = status if status in ['ok', 'warn', 'error', 'info'] else 'info' %}
+<span class="rx-summary rx-summary-{{ _st }}" title="{{ headline }}">
+  <span class="rx-summary-dot" aria-hidden="true"></span>
+  <span class="sr-only">{{ {'ok': 'OK', 'warn': 'Warning', 'error': 'Error', 'info': 'Info'}[_st] }}:</span>
+  <span class="rx-summary-headline">{{ headline }}</span>
+</span>

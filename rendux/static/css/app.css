@@ -1916,3 +1916,34 @@ body.rx-resizing { cursor: col-resize; user-select: none; }
   }
   .rx-cell { grid-column: auto; grid-row: auto; }
 }
+
+/* ── Shell header (0.2, R-10) ─────────────────────────────────────────── */
+.app-shell[data-has-header] { grid-template-rows: auto auto minmax(0, 1fr); }
+.shell-header {
+  display: flex; align-items: center; justify-content: space-between; gap: 0.75rem 1.25rem;
+  flex-wrap: wrap; padding: 0.6rem 1.25rem; min-width: 0;
+  background: var(--rx-surface); border-bottom: 1px solid var(--rx-border);
+}
+.shell-header-main { display: flex; align-items: baseline; gap: 0.75rem; min-width: 0; }
+.shell-header-title { margin: 0; font-size: 1.05rem; font-weight: 600; color: var(--rx-text); }
+.shell-header-greeting { margin: 0; font-size: 0.875rem; color: var(--rx-text-2); }
+.shell-header-meta { display: flex; align-items: center; gap: 0.9rem; min-width: 0; flex-wrap: wrap; }
+.shell-header-date { font-size: 0.85rem; color: var(--rx-text-2); }
+.shell-header-clock { font-size: 0.95rem; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--rx-text); }
+.shell-header-status { min-width: 0; max-width: 22rem; }
+.shell-header-status .rx-panel-status { display: none; }
+@media (max-width: 699.98px) { .shell-header { padding: 0.5rem 1rem; } .shell-header-status { max-width: 100%; } }
+
+/* Summary pill (R-4 summary, shown in the header slot and tiles) */
+.rx-summary {
+  display: inline-flex; align-items: center; gap: 0.4rem; max-width: 100%; min-width: 0;
+  padding: 0.2rem 0.6rem; border-radius: 999px; font-size: 0.8rem;
+  border: 1px solid var(--rx-border); background: var(--rx-surface); color: var(--rx-text);
+}
+.rx-summary-headline { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.rx-summary-dot { width: 0.5rem; height: 0.5rem; border-radius: 50%; flex: 0 0 auto; background: var(--rx-text-3); }
+.rx-summary-ok .rx-summary-dot { background: var(--rx-ok); }
+.rx-summary-warn .rx-summary-dot { background: var(--rx-warn); }
+.rx-summary-error .rx-summary-dot { background: var(--rx-error); }
+.rx-summary-info .rx-summary-dot { background: var(--rx-accent); }
+.rx-summary-loading { color: var(--rx-text-2); }
