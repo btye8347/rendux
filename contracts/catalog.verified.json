@@ -993,7 +993,59 @@
           "section"
         ],
         "description": "R-1: intervals without a good answer before the panel shows its age as stale."
+      },
+      "size": {
+        "type": "enum",
+        "enum": [
+          "small",
+          "normal",
+          "wide",
+          "tall",
+          "large"
+        ],
+        "applies_to": "children of a grid",
+        "description": "R-6: named size of a grid child (widget or container)."
       }
+    },
+    "grid_child_sizes": {
+      "description": "R-6: children of a grid may set size. Under 700 px every child is one column in source order. Themes redefine spans with --rx-size-* tokens.",
+      "values": [
+        "small",
+        "normal",
+        "wide",
+        "tall",
+        "large"
+      ],
+      "spans": {
+        "small": {
+          "columns": 1,
+          "rows": 1,
+          "compact": true
+        },
+        "normal": {
+          "columns": 1,
+          "rows": 1
+        },
+        "wide": {
+          "columns": 2,
+          "rows": 1
+        },
+        "tall": {
+          "columns": 1,
+          "rows": 2
+        },
+        "large": {
+          "columns": 2,
+          "rows": 2
+        }
+      },
+      "breakpoint_px": 700,
+      "tokens": [
+        "--rx-size-wide-cols",
+        "--rx-size-tall-rows",
+        "--rx-size-large-cols",
+        "--rx-size-large-rows"
+      ]
     }
   },
   "panel_envelope": {

@@ -9,7 +9,7 @@ from typing import Any, Literal
 
 import yaml
 
-from rendux.core.layout import parse_duration_ms
+from rendux.core.layout import GRID_SIZES, parse_duration_ms
 from rendux.core.contracts import (
     CONTRACTS_ROOT,
     load_grammar,
@@ -409,12 +409,41 @@ class RdlLinter:
               )
       else:
           children = node.get("children", [])
+          children = children if isinstance(children, list) else []
+          if ctype == "grid":
+              children = [
+                  self._lint_grid_size(child, f"{path}.children[{i}]")
+                  for i, child in enumerate(children)
+              ]
+          else:
+              for i, child in enumerate(children):
+                  if isinstance(child, dict) and "type" in child and "size" in child:
+                      self._add(
+                          "warning",
+                          f"{path}.children[{i}].size",
+                          "size only applies to children of a grid",
+                      )
           self._lint_nodes(
-              children if isinstance(children, list) else [],
+              children,
               path=f"{path}.children",
               static_data=static_data,
               in_each=in_each,
           )
+
+  def _lint_grid_size(self, child: Any, path: str) -> Any:
+      """R-6: strip a valid layout size from a grid child before linting it."""
+      if not isinstance(child, dict) or "size" not in child:
+          return child
+      sizes = self.grammar.get("grid_child_sizes", {}).get("values", list(GRID_SIZES))
+      size = child["size"]
+      if size in sizes:
+          return {k: v for k, v in child.items() if k != "size"}
+      widget = child.get("widget")
+      contract = self.registry.get(widget) if isinstance(widget, str) else None
+      if contract and "size" in contract.get("props", {}):
+          return child  # the widget's own size prop
+      self._add("error", f"{path}.size", f"invalid grid size {size!r} — expected one of {sizes}")
+      return {k: v for k, v in child.items() if k != "size"}
 
   def _lint_async(self, node: dict[str, Any], path: str) -> None:
       """R-1: async panel keys on containers."""

@@ -26,6 +26,8 @@ _ITEM_BARE = "$item"
 _RESERVED = frozenset({"widget", "when", "each"})
 
 _KNOWN_TYPES    = frozenset({"stack", "row", "grid", "section", "split"})
+# R-6: named sizes for grid children (columns x rows; themes redefine spans).
+GRID_SIZES      = ("small", "normal", "wide", "tall", "large")
 _VALID_COLUMNS  = frozenset({1, 2, 3, 4, "auto"})
 # Named spacing scale — maps to --rx-space-* / .rx-gap-* / .rx-space-*
 _SPACE_SCALE    = frozenset({"none", "xs", "sm", "md", "lg", "xl"})
@@ -114,6 +116,8 @@ class LayoutRenderer:
         children = node.get("children", [])
         if not isinstance(children, list):
             children = []
+        if node.get("type") == "grid":
+            return self._grid_children(children, ctx, 1)
         return self.render(children, ctx)
 
     def collect_invocations(
@@ -249,14 +253,19 @@ class LayoutRenderer:
         children = node.get("children", [])
         if isinstance(children, list):
             for child in children:
+                if t == "grid":
+                    child, _size = self.split_grid_size(child)
                 self._collect_node(child, ctx, None, depth + 1, out)
 
     # ── widget ───────────────────────────────────────────────────────────────
 
     def _widget(self, node: dict, ctx: dict[str, Any], item: Any) -> str:
+        return "\n".join(self._widget_parts(node, ctx, item))
+
+    def _widget_parts(self, node: dict, ctx: dict[str, Any], item: Any) -> list[str]:
         name = node.get("widget")
         if not name or not isinstance(name, str):
-            return ""
+            return []
 
         params   = {k: v for k, v in node.items() if k not in _RESERVED}
         each_ref = node.get("each")
@@ -269,10 +278,10 @@ class LayoutRenderer:
             for entry in collection:
                 resolved = self._resolve_all(params, ctx, item=entry, widget=name)
                 parts.append(self._render_template(name, ctx, resolved))
-            return "\n".join(parts)
+            return parts
 
         resolved = self._resolve_all(params, ctx, item, widget=name)
-        return self._render_template(name, ctx, resolved)
+        return [self._render_template(name, ctx, resolved)]
 
     def _render_template(
         self,
@@ -439,7 +448,10 @@ class LayoutRenderer:
             return self._split(node, ctx, depth)
 
         spec = self.panel_spec(node)
-        inner = self.render(node.get("children", []), ctx, _depth=depth + 1)
+        if t == "grid":
+            inner = self._grid_children(node.get("children", []), ctx, depth + 1)
+        else:
+            inner = self.render(node.get("children", []), ctx, _depth=depth + 1)
         spacing = self._spacing_classes(node, kind=t)
 
         if t == "grid":
@@ -462,6 +474,54 @@ class LayoutRenderer:
             f'<div class="{css} rx-panel-content" data-rx-panel-body>{body}</div>'
             "</div>"
         )
+
+    # ── grid sizes (R-6) ─────────────────────────────────────────────────────
+
+    def split_grid_size(self, node: Any) -> tuple[Any, str | None]:
+        """Return (node without layout ``size``, size) for a grid child."""
+        if not isinstance(node, dict) or "size" not in node:
+            return node, None
+        size = node.get("size")
+        if size in GRID_SIZES:
+            return {k: v for k, v in node.items() if k != "size"}, size
+        if "widget" in node and self._widget_has_prop(node.get("widget"), "size"):
+            return node, None  # the widget's own size prop (e.g. button)
+        if self._strict:
+            raise LayoutConfigError(
+                f"Invalid grid size {size!r} (use one of {', '.join(GRID_SIZES)})"
+            )
+        return {k: v for k, v in node.items() if k != "size"}, None
+
+    @staticmethod
+    def _widget_has_prop(widget: Any, prop: str) -> bool:
+        contract = load_widget_registry().get(widget) if isinstance(widget, str) else None
+        return bool(contract and prop in contract.get("props", {}))
+
+    def _grid_children(self, children: Any, ctx: dict[str, Any], depth: int) -> str:
+        if depth > MAX_DEPTH:
+            raise LayoutConfigError(
+                f"Layout nesting exceeds the maximum depth ({MAX_DEPTH}). "
+                "Check for runaway recursion in your layout definition."
+            )
+        parts: list[str] = []
+        for child in children if isinstance(children, list) else []:
+            node, size = self.split_grid_size(child)
+            if size is None:
+                html = self._dispatch(node, ctx, item=None, depth=depth)
+                if html:
+                    parts.append(html)
+                continue
+            cell = f'<div class="rx-cell rx-size-{size}">'
+            if isinstance(node, dict) and "widget" in node and node.get("each") is not None:
+                if not self._check_when(node, ctx, None):
+                    continue
+                for piece in self._widget_parts(node, ctx, None):
+                    parts.append(f"{cell}{piece}</div>")
+                continue
+            html = self._dispatch(node, ctx, item=None, depth=depth)
+            if html:
+                parts.append(f"{cell}{html}</div>")
+        return "\n".join(parts)
 
     def _section(self, node: dict, ctx: dict[str, Any], depth: int) -> str:
         heading = escape(str(node.get("heading", "")))

@@ -1,0 +1,60 @@
+# R-6 demo: every named grid size. Under 700 px each child is one column.
+workspace:
+  layout:
+    - type: section
+      heading: Named grid sizes (R-6)
+      description: "small · normal · wide · tall · large — resize below 700 px for one column."
+      children:
+        - type: grid
+          columns: 4
+          gap: md
+          children:
+            - widget: stat_card
+              size: large
+              label: Large (2 x 2)
+              value: "4"
+              subtitle: "Spans two columns and two rows"
+            - widget: stat_card
+              size: tall
+              label: Tall (1 x 2)
+              value: "2"
+            - widget: stat_card
+              size: small
+              label: Small
+              value: "1"
+            - widget: stat_card
+              size: normal
+              label: Normal
+              value: "1"
+            - widget: stat_card
+              size: wide
+              label: Wide (2 x 1)
+              value: "2"
+              trend: "A long trend line that should wrap instead of pushing the page sideways"
+            - widget: stat_card
+              label: No size (normal)
+              value: "1"
+            - type: section
+              size: wide
+              heading: A sized section
+              children:
+                - widget: alert
+                  variant: info
+                  message: Containers take sizes too.
+    - type: section
+      heading: Auto columns
+      children:
+        - type: grid
+          columns: auto
+          gap: sm
+          children:
+            - widget: stat_card
+              size: wide
+              each:
+                - {l: Alpha, v: "10"}
+                - {l: Beta, v: "20"}
+              label: $item.l
+              value: $item.v
+            - widget: stat_card
+              label: Gamma
+              value: "30"

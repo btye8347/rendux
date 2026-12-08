@@ -13,8 +13,10 @@ body {
   background: var(--rx-bg);
   color: var(--rx-text);
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   grid-template-rows: auto minmax(0, 1fr);
   height: 100vh;
+  height: 100dvh;
   overflow: hidden;
 }
 
@@ -26,7 +28,11 @@ body {
   align-items: stretch;
   padding: 0 1rem;
   height: 2.75rem;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: thin;
 }
+.shell-nav > * { flex-shrink: 0; }
 
 .nav-item {
   color: var(--rx-nav-text);
@@ -83,6 +89,9 @@ body {
   min-width: 0;
   overflow: auto;
   padding: 1.25rem;
+}
+@media (max-width: 699.98px) {
+  .shell-workspace { padding: 1rem; }
 }
 
 /* ── Layout helpers ─────────────────────────────────────── */
@@ -1880,4 +1889,30 @@ body.rx-resizing { cursor: col-resize; user-select: none; }
 .rx-panel[aria-busy="true"] .rx-panel-skeleton .skeleton-line { animation-duration: 1.4s; }
 @media (prefers-reduced-motion: reduce) {
   .rx-panel .skeleton-line { animation: none; }
+}
+
+/* ── Named grid sizes (0.2, R-6) ─────────────────────────────────────────
+   Themes may redefine the spans through these tokens. */
+:root {
+  --rx-size-wide-cols: 2;
+  --rx-size-tall-rows: 2;
+  --rx-size-large-cols: 2;
+  --rx-size-large-rows: 2;
+}
+.rx-cell { min-width: 0; display: flex; flex-direction: column; }
+.rx-cell > * { flex: 1 1 auto; min-width: 0; }
+.rx-size-small > * { flex: 0 0 auto; }
+.rx-size-small { align-self: start; }
+.rx-size-wide  { grid-column: span var(--rx-size-wide-cols); }
+.rx-size-tall  { grid-row: span var(--rx-size-tall-rows); }
+.rx-size-large { grid-column: span var(--rx-size-large-cols); grid-row: span var(--rx-size-large-rows); }
+.layout-grid-1 > .rx-cell { grid-column: auto; }
+[class*="layout-grid-"] > * { min-width: 0; }
+
+/* Narrow screens: every grid child is one column, in source order. */
+@media (max-width: 699.98px) {
+  .layout-grid-1, .layout-grid-2, .layout-grid-3, .layout-grid-4, .layout-grid-auto {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .rx-cell { grid-column: auto; grid-row: auto; }
 }

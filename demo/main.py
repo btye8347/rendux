@@ -104,6 +104,10 @@ def create_app() -> FastAPI:
             templates=templates,
         )
 
+    @app.get("/sizes", response_class=HTMLResponse)
+    def sizes(request: Request) -> HTMLResponse:
+        return render_view(request, "sizes", "Grid sizes", templates=templates)
+
     @app.get("/panels", response_class=HTMLResponse)
     def panels(request: Request) -> HTMLResponse:
         return render_view(request, "panels", "Panels", templates=templates)

@@ -61,6 +61,13 @@ gap: …                            # optional (see spacing)
 space: …                          # optional
 ```
 
+**Named sizes for grid children (0.2, R-6):** any child of a `grid` (widget or
+container) may set `size: small | normal | wide | tall | large` (columns x rows:
+1x1 compact, 1x1, 2x1, 1x2, 2x2). Under 700 px every child is one column in source
+order. Themes redefine spans with `--rx-size-wide-cols`, `--rx-size-tall-rows`,
+`--rx-size-large-cols`, `--rx-size-large-rows`. A widget with its own `size` prop
+(`button`) keeps it when the value is not a grid size.
+
 **Stack / row extras:**
 
 ```yaml

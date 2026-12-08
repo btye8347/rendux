@@ -32,6 +32,11 @@ views:
     route: /panels
     include: panels_demo.yaml
 
+  sizes:
+    label: Sizes
+    route: /sizes
+    include: sizes_demo.yaml
+
   ops:
     label: Ops
     route: /ops
