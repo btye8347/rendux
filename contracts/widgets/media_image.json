@@ -1,0 +1,19 @@
+{
+  "name": "media_image",
+  "description": "Image from a host route that can refresh while visible (load then swap, no flicker); keeps the last image and marks it stale if a refresh fails.",
+  "status": "verified",
+  "interaction": {
+    "profile": "static"
+  },
+  "accepts_each": false,
+  "strict_validate": true,
+  "props": {
+    "src": {"type": "string", "required": true},
+    "alt": {"type": "string", "required": true},
+    "every": {"type": "duration", "required": false},
+    "caption": {"type": "string", "required": false},
+    "subcaption": {"type": "string", "required": false},
+    "href": {"type": "string", "required": false},
+    "aspect": {"type": "ratio", "required": false}
+  }
+}

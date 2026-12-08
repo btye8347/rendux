@@ -712,6 +712,91 @@
     if (document.visibilityState === 'visible') RX.panels.wake();
   });
 
+  // ── refreshing image (R-2) ─────────────────────────────────────────────
+  //
+  // <figure data-rx-media data-rx-src="/img" data-rx-every="10000">
+  // Loads the next frame off-screen and swaps the <img> only once it has
+  // loaded (no flicker). A failed load keeps the last frame and shows the
+  // stale mark. Nothing is requested while the image or the page is hidden;
+  // a missed refresh runs when it becomes visible again.
+
+  var mediaItems = [];
+
+  function Media(el) {
+    var self = this;
+    this.el = el;
+    this.src = el.getAttribute('data-rx-src');
+    this.every = parseInt(el.getAttribute('data-rx-every'), 10) || 0;
+    this.stale = el.querySelector('[data-rx-media-stale]');
+    this.due = false;
+    this.requests = 0;
+    var img = this.img();
+    if (img) img.addEventListener('error', function () { self.markStale(true); }, { once: true });
+    this.schedule();
+  }
+
+  Media.prototype.img = function () { return this.el.querySelector('[data-rx-media-img]'); };
+  Media.prototype.active = function () {
+    return document.visibilityState !== 'hidden' && !panelHidden(this.el) && this.el.isConnected;
+  };
+  Media.prototype.markStale = function (on) {
+    if (this.stale) this.stale.hidden = !on;
+    this.el.classList.toggle('is-stale', !!on);
+  };
+  Media.prototype.schedule = function () {
+    var self = this;
+    clearTimeout(this.timer);
+    if (!this.every) return;
+    this.timer = setTimeout(function () { self.tick(); }, this.every);
+  };
+  Media.prototype.tick = function () {
+    if (!this.el.isConnected) return;
+    if (!this.active()) { this.due = true; return; }
+    this.due = false;
+    this.load();
+    this.schedule();
+  };
+  Media.prototype.wake = function () {
+    if (this.due && this.active()) { this.due = false; this.load(); this.schedule(); }
+  };
+  Media.prototype.load = function () {
+    var self = this;
+    var current = this.img();
+    if (!current) return;
+    var sep = this.src.indexOf('?') === -1 ? '?' : '&';
+    var next = new Image();
+    for (var i = 0; i < current.attributes.length; i++) {
+      var a = current.attributes[i];
+      if (a.name !== 'src') next.setAttribute(a.name, a.value);
+    }
+    this.requests++;
+    this.el.setAttribute('data-rx-requests', String(this.requests));
+    next.onload = function () {
+      if (!current.isConnected) return;
+      current.replaceWith(next);
+      self.markStale(false);
+    };
+    next.onerror = function () { self.markStale(true); };
+    next.src = this.src + sep + '_rx=' + Date.now();
+  };
+
+  RX.component('[data-rx-media]', function (el) {
+    if (!el.getAttribute('data-rx-src')) return;
+    mediaItems.push(new Media(el));
+  });
+
+  RX.media = {
+    all: function () {
+      mediaItems = mediaItems.filter(function (m) { return m.el.isConnected; });
+      return mediaItems.slice();
+    },
+    wake: function () { RX.media.all().forEach(function (m) { m.wake(); }); },
+  };
+
+  document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState === 'visible') RX.media.wake();
+  });
+
   // ── tabs as page sections (R-7) ────────────────────────────────────────
   //
   // Server renders every section and marks the inactive ones hidden, chosen
@@ -756,6 +841,7 @@
       if (remember) RX.storage.set(key, id);
       if (how === 'push' && fromUrl() !== id) history.pushState({ rxTab: id }, '', urlFor(id));
       if (shown && RX.panels) RX.panels.wake(shown);
+      if (shown && RX.media) RX.media.wake();
     }
 
     root.addEventListener('click', function (e) {

@@ -21,3 +21,10 @@ workspace:
           size: wide
           filter: true
           items: $ctx.links
+        - widget: media_image
+          src: /demo/img/clock?fail_every=3
+          every: 5s
+          alt: Generated clock picture
+          caption: Refreshes every 5 s; every third load fails
+          subcaption: $ctx.image_time
+          aspect: "4:3"

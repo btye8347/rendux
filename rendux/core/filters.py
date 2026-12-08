@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from datetime import datetime, timezone
 from typing import Any, Iterable
 
@@ -87,10 +88,35 @@ def rx_is_external(href: Any) -> bool:
     return isinstance(href, str) and href.startswith(("http://", "https://", "//"))
 
 
+def rx_duration_ms(value: Any) -> int:
+    """``10s`` / ``500ms`` / bare seconds → milliseconds (0 when invalid)."""
+    from rendux.core.layout import parse_duration_ms  # avoid an import cycle
+
+    return parse_duration_ms(value) or 0
+
+
+def rx_aspect(value: Any) -> tuple[int, int] | None:
+    """``"4:3"`` → ``(400, 300)``: width/height attributes that reserve the box."""
+    m = re.match(r"^\s*(\d+(?:\.\d+)?)\s*:\s*(\d+(?:\.\d+)?)\s*$", str(value or ""))
+    if not m:
+        return None
+    w, h = float(m.group(1)), float(m.group(2))
+    if w <= 0 or h <= 0:
+        return None
+    return round(w * 100), round(h * 100)
+
+
+def rx_is_iso_datetime(value: Any) -> bool:
+    return parse_iso(value) is not None
+
+
 def install_filters(env: Environment) -> Environment:
     env.filters.setdefault("rx_age", rx_age)
     env.filters.setdefault("rx_ago", rx_ago)
     env.filters.setdefault("rx_sort_status", rx_sort_status)
     env.filters.setdefault("rx_group", rx_group)
+    env.filters.setdefault("rx_duration_ms", rx_duration_ms)
+    env.filters.setdefault("rx_aspect", rx_aspect)
     env.tests.setdefault("rx_external", rx_is_external)
+    env.tests.setdefault("rx_iso_datetime", rx_is_iso_datetime)
     return env

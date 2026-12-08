@@ -1,7 +1,7 @@
 {
   "version": "0.2.0",
   "description": "Closed vocabulary for LLM RDL authoring. Only these verified widgets may be emitted.",
-  "widget_count": 22,
+  "widget_count": 23,
   "widgets": [
     {
       "name": "alert",
@@ -622,6 +622,44 @@
         "widget": "link_grid",
         "items": "$ctx.links",
         "filter": true
+      }
+    },
+    {
+      "name": "media_image",
+      "description": "Image from a host route that can refresh while visible (load then swap, no flicker); keeps the last image and marks it stale if a refresh fails.",
+      "accepts_each": false,
+      "interaction": {
+        "profile": "static"
+      },
+      "props": {
+        "src": {
+          "type": "string",
+          "required": true
+        },
+        "alt": {
+          "type": "string",
+          "required": true
+        },
+        "every": {
+          "type": "duration",
+          "required": false
+        },
+        "caption": {
+          "type": "string",
+          "required": false
+        },
+        "subcaption": {
+          "type": "string",
+          "required": false
+        },
+        "href": {
+          "type": "string",
+          "required": false
+        },
+        "aspect": {
+          "type": "ratio",
+          "required": false
+        }
       }
     },
     {

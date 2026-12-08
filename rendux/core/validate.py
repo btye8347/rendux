@@ -84,6 +84,9 @@ def _check_type(spec: dict[str, Any], value: Any, where: str) -> list[str]:
         ok = isinstance(value, (int, str)) and not isinstance(value, bool) and bool(
             re.match(r"^\d+(ms|s|m|h)?$", str(value))
         )
+    elif t == "ratio":
+        m = re.match(r"^\s*(\d+(?:\.\d+)?)\s*:\s*(\d+(?:\.\d+)?)\s*$", str(value)) if isinstance(value, str) else None
+        ok = bool(m) and float(m.group(1)) > 0 and float(m.group(2)) > 0
     else:
         ok = True
     if not ok:

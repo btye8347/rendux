@@ -1,0 +1,19 @@
+{%- set every_ms = every | rx_duration_ms if every else 0 -%}
+{%- set box = aspect | rx_aspect if aspect else None -%}
+<figure class="widget-media-image" data-rx-media data-rx-src="{{ src }}"{% if every_ms %} data-rx-every="{{ every_ms }}"{% endif %}>
+  <div class="media-frame{% if box %} media-frame-fixed{% endif %}">
+    {% if href %}<a class="media-link" href="{{ href }}" target="_blank" rel="noopener noreferrer">{% endif %}
+    <img class="media-img" src="{{ src }}" alt="{{ alt }}"{% if box %} width="{{ box[0] }}" height="{{ box[1] }}"{% endif %} decoding="async" data-rx-media-img>
+    {% if href %}</a>{% endif %}
+    <span class="media-stale" data-rx-media-stale hidden>stale</span>
+  </div>
+  {% if caption or subcaption %}
+  <figcaption class="media-caption">
+    {% if caption %}<span class="media-caption-main">{{ caption }}</span>{% endif %}
+    {% if subcaption %}
+      {% if subcaption is rx_iso_datetime %}<time class="media-caption-sub" datetime="{{ subcaption }}" data-rx-time="ago">{{ subcaption | rx_ago }}</time>
+      {% else %}<span class="media-caption-sub">{{ subcaption }}</span>{% endif %}
+    {% endif %}
+  </figcaption>
+  {% endif %}
+</figure>

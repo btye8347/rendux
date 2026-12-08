@@ -10,7 +10,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 from fastapi import Depends, FastAPI, Request
-from fastapi.responses import HTMLResponse, JSONResponse
+from fastapi.responses import HTMLResponse, JSONResponse, Response
 
 from rendux import __version__
 from rendux.core.layout import LayoutConfigError, LayoutRenderer
@@ -194,6 +194,28 @@ def create_app() -> FastAPI:
             "updated_at": then.isoformat(timespec="seconds"),
         }
 
+    image_counter = itertools.count(1)
+
+    @app.get("/demo/img/clock")
+    def demo_image(fail_every: int = 0) -> Response:
+        """A generated picture that changes on every load (demo for media_image).
+
+        ``fail_every=n`` answers 503 on every n-th request so the stale mark shows.
+        """
+        n = next(image_counter)
+        if fail_every and n % fail_every == 0:
+            return Response(status_code=503)
+        now = datetime.now().strftime("%H:%M:%S")
+        hue = (n * 47) % 360
+        svg = (
+            '<svg xmlns="http://www.w3.org/2000/svg" width="400" height="300" viewBox="0 0 400 300">'
+            f'<rect width="400" height="300" fill="hsl({hue} 40% 30%)"/>'
+            f'<text x="200" y="165" font-family="sans-serif" font-size="48" fill="#fff" text-anchor="middle">{now}</text>'
+            f'<text x="200" y="215" font-family="sans-serif" font-size="18" fill="#fff" text-anchor="middle">frame {n}</text>'
+            "</svg>"
+        )
+        return Response(svg, media_type="image/svg+xml", headers={"Cache-Control": "no-store"})
+
     @app.get("/demo/panels/once", response_class=HTMLResponse)
     def panel_once(request: Request) -> HTMLResponse:
         renderer: LayoutRenderer = request.app.state.services.get("layout_renderer")
@@ -306,6 +328,7 @@ def new_widgets_ctx() -> dict:
             {"label": "Components", "href": "/components", "group": "Reference", "description": "All widgets", "icon": "C"},
             {"label": "Example", "href": "https://example.org/", "group": "Outside", "description": "External site", "status": "unknown"},
         ],
+        "image_time": _iso(timedelta(minutes=-3)),
         "recent": [
             {"title": "Outside article", "source": "Feed A", "time": _iso(timedelta(hours=-3)), "link": "https://example.org/", "external": True},
             {"title": "Panels demo", "source": "This site", "time": _iso(timedelta(days=-2)), "link": "/panels"},
