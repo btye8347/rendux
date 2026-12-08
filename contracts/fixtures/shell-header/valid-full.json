@@ -1,0 +1,1 @@
+{"title": "Home", "greeting": "Hello", "clock": "12h", "date": true, "status": {"load": "/partials/summary", "every": "30s"}}
