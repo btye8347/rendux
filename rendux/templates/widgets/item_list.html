@@ -1,16 +1,23 @@
 <div class="widget-item-list">
   {% if title %}<h2 class="widget-title">{{ title }}</h2>{% endif %}
   {% if items %}
-  <ul class="item-list">
+  <ul class="item-list" role="list">
     {% for item in items %}
     <li class="item-list-row{% if item.status %} item-status-{{ item.status }}{% endif %}">
       <div class="item-main">
         {% if item.link %}
-        <a class="item-title" href="{{ item.link }}">{{ item.title }}</a>
+        <a class="item-title" href="{{ item.link }}"{% if item.external %} target="_blank" rel="noopener noreferrer"{% endif %}>{{ item.title }}</a>
         {% else %}
         <span class="item-title">{{ item.title }}</span>
         {% endif %}
         {% if item.description %}<span class="item-description">{{ item.description }}</span>{% endif %}
+        {% if item.source or item.time %}
+        <span class="item-provenance">
+          {%- if item.source %}<span class="item-source">{{ item.source }}</span>{% endif -%}
+          {%- if item.source and item.time %}<span class="item-sep" aria-hidden="true"> · </span>{% endif -%}
+          {%- if item.time %}<time class="item-time" datetime="{{ item.time }}" data-rx-time="age">{{ item.time | rx_age }}</time>{% endif -%}
+        </span>
+        {% endif %}
       </div>
       {% if item.meta %}<span class="item-meta">{{ item.meta }}</span>{% endif %}
     </li>

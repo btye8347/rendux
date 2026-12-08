@@ -299,6 +299,11 @@ def new_widgets_ctx() -> dict:
             {"label": "Epsilon", "status": "unknown", "group": "Edge"},
         ],
         "checks_summary": {"headline": "1 down, 1 slow", "status": "error"},
+        "recent": [
+            {"title": "Outside article", "source": "Feed A", "time": _iso(timedelta(hours=-3)), "link": "https://example.org/", "external": True},
+            {"title": "Panels demo", "source": "This site", "time": _iso(timedelta(days=-2)), "link": "/panels"},
+            {"title": "Note without a link", "description": "Plain text", "time": _iso(timedelta(minutes=-5))},
+        ],
     }
 
 

@@ -1979,3 +1979,7 @@ body.rx-resizing { cursor: col-resize; user-select: none; }
 .status-item-link:hover { text-decoration: underline; }
 .status-item-time { margin-left: auto; font-size: 0.75rem; color: var(--rx-text-3); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .status-grid-item { min-width: 0; flex-wrap: wrap; }
+
+/* ── R-11: item_list source and age ─────────────────────────────────────── */
+.item-provenance { display: block; font-size: 0.75rem; color: var(--rx-text-3); margin-top: 0.1rem; }
+.item-source { font-weight: 500; }

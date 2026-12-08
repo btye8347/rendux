@@ -505,6 +505,15 @@
           },
           "link": {
             "type": "string"
+          },
+          "source": {
+            "type": "string"
+          },
+          "time": {
+            "type": "datetime"
+          },
+          "external": {
+            "type": "bool"
           }
         }
       }

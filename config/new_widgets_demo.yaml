@@ -13,3 +13,6 @@ workspace:
           sort: down_first
           items: $ctx.checks
           summary: $ctx.checks_summary
+        - widget: item_list
+          title: Recent items (R-11)
+          items: $ctx.recent

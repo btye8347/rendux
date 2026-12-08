@@ -45,7 +45,17 @@
       },
       "link": {
         "type": "string"
+      },
+      "source": {
+        "type": "string"
+      },
+      "time": {
+        "type": "datetime"
+      },
+      "external": {
+        "type": "bool"
       }
     }
-  }
+  },
+  "strict_validate": true
 }
