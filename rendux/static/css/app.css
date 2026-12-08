@@ -1983,3 +1983,25 @@ body.rx-resizing { cursor: col-resize; user-select: none; }
 /* ── R-11: item_list source and age ─────────────────────────────────────── */
 .item-provenance { display: block; font-size: 0.75rem; color: var(--rx-text-3); margin-top: 0.1rem; }
 .item-source { font-weight: 500; }
+
+/* ── R-9: link_grid ─────────────────────────────────────────────────────── */
+.link-grid-filter {
+  width: 100%; max-width: 24rem; margin-bottom: 0.75rem; padding: 0.4rem 0.6rem;
+  border: 1px solid var(--rx-border); border-radius: 6px;
+  background: var(--rx-surface); color: var(--rx-text);
+}
+.link-grid-group + .link-grid-group { margin-top: 0.75rem; }
+.link-grid-heading { font-size: 0.78rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; color: var(--rx-text-3); margin: 0 0 0.4rem; }
+.link-grid-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.5rem; grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr)); }
+.link-card {
+  display: flex; align-items: center; gap: 0.55rem; padding: 0.55rem 0.7rem; height: 100%;
+  border: 1px solid var(--rx-border); border-radius: 6px;
+  background: var(--rx-surface); color: var(--rx-text); text-decoration: none;
+}
+.link-card:hover { border-color: var(--rx-accent); }
+.link-card-icon { flex-shrink: 0; width: 1.6rem; height: 1.6rem; display: grid; place-items: center; border-radius: 4px; background: var(--rx-surface-subtle); font-weight: 600; font-size: 0.8rem; }
+.link-card-text { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+.link-card-label { font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.link-card-desc { font-size: 0.75rem; color: var(--rx-text-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.link-card-status { display: inline-flex; flex-shrink: 0; }
+.link-card-status.status-unknown .status-dot { background: var(--rx-text-3); }

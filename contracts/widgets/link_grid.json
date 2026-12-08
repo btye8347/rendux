@@ -1,0 +1,28 @@
+{
+  "name": "link_grid",
+  "description": "Grouped grid of links with optional status dots and a keyboard filter (/ focuses, Enter opens the first match, Escape clears).",
+  "status": "verified",
+  "interaction": {
+    "profile": "static"
+  },
+  "accepts_each": false,
+  "strict_validate": true,
+  "props": {
+    "title": {"type": "string", "required": false},
+    "items": {"type": "list", "required": true},
+    "filter": {"type": "bool", "required": false},
+    "empty_message": {"type": "string", "required": false}
+  },
+  "item_schema": {
+    "required": {
+      "label": {"type": "string"},
+      "href": {"type": "string"},
+      "group": {"type": "string"}
+    },
+    "optional": {
+      "description": {"type": "string"},
+      "status": {"type": "enum", "enum": ["ok", "warn", "error", "unknown"]},
+      "icon": {"type": "string"}
+    }
+  }
+}

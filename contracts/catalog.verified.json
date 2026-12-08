@@ -1,7 +1,7 @@
 {
   "version": "0.2.0",
   "description": "Closed vocabulary for LLM RDL authoring. Only these verified widgets may be emitted.",
-  "widget_count": 21,
+  "widget_count": 22,
   "widgets": [
     {
       "name": "alert",
@@ -561,6 +561,67 @@
         "widget": "kv_table",
         "title": "$ctx.detail.title",
         "rows": "$ctx.detail.rows"
+      }
+    },
+    {
+      "name": "link_grid",
+      "description": "Grouped grid of links with optional status dots and a keyboard filter (/ focuses, Enter opens the first match, Escape clears).",
+      "accepts_each": false,
+      "interaction": {
+        "profile": "static"
+      },
+      "props": {
+        "title": {
+          "type": "string",
+          "required": false
+        },
+        "items": {
+          "type": "list",
+          "required": true
+        },
+        "filter": {
+          "type": "bool",
+          "required": false
+        },
+        "empty_message": {
+          "type": "string",
+          "required": false
+        }
+      },
+      "item_schema": {
+        "required": {
+          "label": {
+            "type": "string"
+          },
+          "href": {
+            "type": "string"
+          },
+          "group": {
+            "type": "string"
+          }
+        },
+        "optional": {
+          "description": {
+            "type": "string"
+          },
+          "status": {
+            "type": "enum",
+            "enum": [
+              "ok",
+              "warn",
+              "error",
+              "unknown"
+            ]
+          },
+          "icon": {
+            "type": "string"
+          }
+        }
+      },
+      "example": {
+        "widget": "link_grid",
+        "items": "$ctx.links",
+        "filter": true
       }
     },
     {

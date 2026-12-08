@@ -15,6 +15,11 @@ OUTPUT = ROOT / "contracts" / "catalog.verified.json"
 
 # Tiny usage snippets for few-shot grounding (optional per widget)
 SNIPPETS: dict[str, dict] = {
+    "link_grid": {
+        "widget": "link_grid",
+        "items": "$ctx.links",
+        "filter": True,
+    },
     "stat_card": {
         "widget": "stat_card",
         "each": "$ctx.kpi",

@@ -16,3 +16,8 @@ workspace:
         - widget: item_list
           title: Recent items (R-11)
           items: $ctx.recent
+        - widget: link_grid
+          title: Links (R-9)
+          size: wide
+          filter: true
+          items: $ctx.links

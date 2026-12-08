@@ -299,6 +299,13 @@ def new_widgets_ctx() -> dict:
             {"label": "Epsilon", "status": "unknown", "group": "Edge"},
         ],
         "checks_summary": {"headline": "1 down, 1 slow", "status": "error"},
+        "links": [
+            {"label": "Panels", "href": "/panels", "group": "Demos", "description": "Async panels", "status": "ok", "icon": "P"},
+            {"label": "Sizes", "href": "/sizes", "group": "Demos", "description": "Grid sizes", "icon": "S"},
+            {"label": "Tabs", "href": "/tabs", "group": "Demos", "description": "Page tabs", "status": "warn", "icon": "T"},
+            {"label": "Components", "href": "/components", "group": "Reference", "description": "All widgets", "icon": "C"},
+            {"label": "Example", "href": "https://example.org/", "group": "Outside", "description": "External site", "status": "unknown"},
+        ],
         "recent": [
             {"title": "Outside article", "source": "Feed A", "time": _iso(timedelta(hours=-3)), "link": "https://example.org/", "external": True},
             {"title": "Panels demo", "source": "This site", "time": _iso(timedelta(days=-2)), "link": "/panels"},

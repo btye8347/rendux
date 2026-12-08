@@ -15,6 +15,7 @@
  *   data-rx-style="prop: value; …"   applied through the CSSOM (CSP-safe)
  *   data-rx-filter="<container id>" data-rx-filter-item="<selector>"
  *   data-rx-autodismiss="<ms>"       element removes itself after a delay
+ *   data-rx-link-grid / data-rx-link-filter   link_grid filter; "/" focuses it
  *
  * Components register an init function with RendUX.component(selector, fn);
  * it runs once per matching element on page load and after every HTMX swap.
@@ -153,6 +154,60 @@
     root.querySelectorAll(sel).forEach(function (row) {
       row.hidden = q !== '' && row.textContent.toLowerCase().indexOf(q) === -1;
     });
+  });
+
+  // ── link grid filter (R-9) ─────────────────────────────────────────────
+
+  function isTypingTarget(el) {
+    if (!(el instanceof Element)) return false;
+    if (el.isContentEditable) return true;
+    var tag = el.tagName;
+    return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT';
+  }
+
+  function linkGridApply(root, input) {
+    var q = (input.value || '').trim().toLowerCase();
+    var shown = 0;
+    root.querySelectorAll('[data-rx-link-group]').forEach(function (group) {
+      var any = false;
+      group.querySelectorAll('[data-rx-link-item]').forEach(function (item) {
+        var hit = q === '' || (item.getAttribute('data-rx-search') || '').indexOf(q) !== -1;
+        item.hidden = !hit;
+        if (hit) { any = true; shown++; }
+      });
+      group.hidden = !any;
+    });
+    var none = root.querySelector('[data-rx-link-none]');
+    if (none) none.hidden = shown !== 0;
+  }
+
+  RX.component('[data-rx-link-grid]', function (root) {
+    var input = root.querySelector('[data-rx-link-filter]');
+    if (!input) return;
+    input.addEventListener('input', function () { linkGridApply(root, input); });
+    input.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter') {
+        var first = root.querySelector('[data-rx-link-item]:not([hidden]) a[href]');
+        if (first) { e.preventDefault(); first.click(); }
+      } else if (e.key === 'Escape') {
+        if (input.value !== '') { e.preventDefault(); input.value = ''; linkGridApply(root, input); }
+        else { input.blur(); }
+      }
+    });
+  });
+
+  document.addEventListener('keydown', function (e) {
+    if (e.key !== '/' || e.ctrlKey || e.metaKey || e.altKey || e.defaultPrevented) return;
+    if (isTypingTarget(e.target)) return;
+    var inputs = document.querySelectorAll('[data-rx-link-filter]');
+    for (var i = 0; i < inputs.length; i++) {
+      if (inputs[i].offsetParent !== null) {
+        e.preventDefault();
+        inputs[i].focus();
+        inputs[i].select();
+        return;
+      }
+    }
   });
 
   // ── auto-dismiss (toast) ───────────────────────────────────────────────

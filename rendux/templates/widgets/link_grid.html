@@ -1,0 +1,31 @@
+{%- set status_text = {"ok": "OK", "warn": "Degraded", "error": "Down", "unknown": "Unknown"} -%}
+<div class="widget-link-grid" data-rx-link-grid>
+  {% if title %}<h2 class="widget-title">{{ title }}</h2>{% endif %}
+  {% if items %}
+  {% if filter %}
+  <input type="search" class="link-grid-filter" placeholder="Filter links  ( / )" aria-label="Filter links" aria-keyshortcuts="/" autocomplete="off" data-rx-link-filter>
+  {% endif %}
+  {% for group, links in items | rx_group("group") %}
+  <section class="link-grid-group" data-rx-link-group>
+    {% if group %}<h3 class="link-grid-heading">{{ group }}</h3>{% endif %}
+    <ul class="link-grid-list" role="list">
+      {% for link in links %}
+      <li class="link-grid-item" data-rx-link-item data-rx-search="{{ (link.label ~ ' ' ~ (link.description or '') ~ ' ' ~ (link.group or '')) | lower }}">
+        <a class="link-card" href="{{ link.href }}">
+          {% if link.icon %}<span class="link-card-icon" aria-hidden="true">{{ link.icon }}</span>{% endif %}
+          <span class="link-card-text">
+            <span class="link-card-label">{{ link.label }}</span>
+            {% if link.description %}<span class="link-card-desc">{{ link.description }}</span>{% endif %}
+          </span>
+          {% if link.status %}<span class="link-card-status status-{{ link.status }}"><span class="status-dot"></span><span class="sr-only">{{ status_text[link.status] }}</span></span>{% endif %}
+        </a>
+      </li>
+      {% endfor %}
+    </ul>
+  </section>
+  {% endfor %}
+  {% if filter %}<p class="empty-state" data-rx-link-none hidden>No matching links.</p>{% endif %}
+  {% else %}
+  <p class="empty-state">{{ empty_message | default("No links.") }}</p>
+  {% endif %}
+</div>
