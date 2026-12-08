@@ -1,6 +1,6 @@
 [project]
 name = "rendux"
-version = "0.2.0a1"
+version = "0.2.0a2"
 description = "Config-driven UI shell runtime — RDL declarative layouts for ops/admin apps"
 readme = "README.md"
 requires-python = ">=3.12"

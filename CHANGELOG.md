@@ -3,6 +3,33 @@
 Items refer to `docs/roadmap-0.2.md` (R-n). Fixtures for each item live in
 `contracts/fixtures/<feature>/` and ship in the wheel.
 
+## 0.2.0a2 — 2026-12-08
+
+Holds **R-6**, **R-10** and **R-7** (plus everything in a1).
+
+### Added
+
+- **R-6 Named grid sizes.** Grid children (widgets or containers) set
+  `size: small | normal | wide | tall | large`; spans come from `--rx-size-*` tokens;
+  under 700 px every grid is one column in source order. Demo `/sizes`. Fixtures:
+  `grid-sizes/`.
+- **R-10 Shell header slots.** `shell.header` with `title`, `greeting`, `clock`
+  (12h | 24h, ticks in the browser), `date`, `tz`, `status` (an R-1 slot: the request
+  carries `X-RendUX-Slot: summary` and only `props.summary` is rendered). `summary`
+  `{headline, status}` is a universal prop on every widget (R-4 shape,
+  `validate_summary`). Fixtures: `shell-header/`, `summary/`.
+- **R-7 Tabs as page sections.** `workspace: {tabs: {param, remember}, sections: [...]}`;
+  server picks the tab from `?tab=`, else the `overview` section; history, Back,
+  arrow keys and remember in `rendux.js`; panels in hidden tabs make no requests.
+  `validate_workspace`. Demo `/tabs`. Fixtures: `page-tabs/`.
+
+### Changed
+
+- The shell grid can no longer grow wider than the viewport; the nav scrolls on its
+  own and pages have no sideways scroll at 375 px.
+- The default shell renders a header when `shell.header` is set
+  (`data-has-header` on `.app-shell`).
+
 ## 0.2.0a1 — 2026-12-08
 
 Pre-release for consumers to try. Holds **R-13** and **R-1**.

@@ -231,11 +231,11 @@ order, smallest dependency first: R-13, R-1, R-6, R-10, R-7, R-4, R-11, R-9, R-2
 | R-3 | contract agreed 2026-12-08 | — |
 | R-4 | contract agreed 2026-12-08 | — |
 | R-5 | contract agreed 2026-12-08 | — |
-| R-6 | built 2026-12-08 (fixtures `grid-sizes/`) | — |
-| R-7 | built 2026-12-08 (fixtures `page-tabs/`) | — |
+| R-6 | released in a2 (fixtures `grid-sizes/`) | v0.2.0a2 |
+| R-7 | released in a2 (fixtures `page-tabs/`) | v0.2.0a2 |
 | R-8 | contract agreed 2026-12-08 | — |
 | R-9 | contract agreed 2026-12-08 | — |
-| R-10 | built 2026-12-08 (fixtures `shell-header/`, `summary/`) | — |
+| R-10 | released in a2 (fixtures `shell-header/`, `summary/`) | v0.2.0a2 |
 | R-11 | contract agreed 2026-12-08 | — |
 | R-12 | contract agreed 2026-12-08 | — |
 | R-13 | released in a1 (fixtures `csrf/`) | v0.2.0a1 |
