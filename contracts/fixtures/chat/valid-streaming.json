@@ -1,0 +1,12 @@
+{
+  "title": "Assistant",
+  "chat_id": "assistant",
+  "stream_url": "/chat/stream",
+  "models": [{"id": "fast", "label": "Fast"}, {"id": "deep", "label": "Deep"}],
+  "model": "fast",
+  "suggestions": ["What changed today?", "Summarise the list", "Show me an example", "Help"],
+  "dock": "right",
+  "collapsible": true,
+  "unavailable_message": "The assistant is offline.",
+  "history": "browser"
+}

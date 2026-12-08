@@ -1,0 +1,1 @@
+{"title": "Chat", "messages": [{"role": "user", "content": "hi"}], "hx_post": "/chat/send"}
