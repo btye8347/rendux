@@ -785,7 +785,7 @@
     },
     {
       "name": "status_grid",
-      "description": "Grid of labeled service/health items with status dots.",
+      "description": "Grid of labeled status items with dots; optional groups, links and ages (0.2).",
       "accepts_each": false,
       "interaction": {
         "profile": "static"
@@ -798,6 +798,22 @@
         "items": {
           "type": "list",
           "required": true
+        },
+        "group_by": {
+          "type": "enum",
+          "enum": [
+            "group"
+          ],
+          "required": false
+        },
+        "sort": {
+          "type": "enum",
+          "enum": [
+            "down_first",
+            "label",
+            "none"
+          ],
+          "required": false
         }
       },
       "item_schema": {
@@ -820,6 +836,15 @@
         "optional": {
           "detail": {
             "type": "string"
+          },
+          "group": {
+            "type": "string"
+          },
+          "href": {
+            "type": "string"
+          },
+          "time": {
+            "type": "datetime"
           }
         }
       }

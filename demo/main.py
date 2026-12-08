@@ -104,6 +104,10 @@ def create_app() -> FastAPI:
             templates=templates,
         )
 
+    @app.get("/new", response_class=HTMLResponse)
+    def new_widgets(request: Request) -> HTMLResponse:
+        return render_view(request, "new", "New widgets", view_ctx=new_widgets_ctx(), templates=templates)
+
     @app.get("/tabs", response_class=HTMLResponse)
     def tabs(request: Request) -> HTMLResponse:
         return render_view(request, "tabs", "Tabs", templates=templates)
@@ -278,6 +282,24 @@ def create_app() -> FastAPI:
         return HTMLResponse(user_html + asst_html)
 
     return app
+
+
+def _iso(delta: timedelta) -> str:
+    return (datetime.now(timezone.utc) + delta).isoformat(timespec="seconds")
+
+
+def new_widgets_ctx() -> dict:
+    """Data for the /new demo (generic sample values, relative to now)."""
+    return {
+        "checks": [
+            {"label": "Alpha", "status": "ok", "group": "Core", "time": _iso(timedelta(minutes=-2))},
+            {"label": "Beta", "status": "error", "group": "Core", "detail": "refused", "href": "/panels", "time": _iso(timedelta(minutes=-14))},
+            {"label": "Gamma", "status": "warn", "group": "Edge", "detail": "slow", "time": _iso(timedelta(hours=-3))},
+            {"label": "Delta", "status": "ok", "group": "Edge", "href": "https://example.org/", "time": _iso(timedelta(days=-2))},
+            {"label": "Epsilon", "status": "unknown", "group": "Edge"},
+        ],
+        "checks_summary": {"headline": "1 down, 1 slow", "status": "error"},
+    }
 
 
 def _ops_view_ctx(request: Request) -> dict:

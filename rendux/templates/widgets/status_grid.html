@@ -1,15 +1,26 @@
+{% set _sorted = items | rx_sort_status(sort | default('none')) %}
 <div class="widget-status-grid">
   {% if title %}<h2 class="widget-title">{{ title }}</h2>{% endif %}
   {% if items %}
-  <div class="status-grid-items">
-    {% for item in items %}
-    <div class="status-grid-item status-{{ item.status | default('unknown') }}">
-      <span class="status-dot"></span>
+  {% for group_name, group_items in _sorted | rx_group(group_by | default(none)) %}
+  {% if group_name %}<h3 class="status-grid-group">{{ group_name }}</h3>{% endif %}
+  <ul class="status-grid-items" role="list">
+    {% for item in group_items %}
+    {% set _st = item.status | default('unknown') %}
+    <li class="status-grid-item status-{{ _st }}">
+      <span class="status-dot" aria-hidden="true"></span>
+      <span class="sr-only">{{ _st }}:</span>
+      {% if item.href %}
+      <a class="status-item-label status-item-link" href="{{ item.href }}"{% if item.href is rx_external %} target="_blank" rel="noopener noreferrer"{% endif %}>{{ item.label }}</a>
+      {% else %}
       <span class="status-item-label">{{ item.label }}</span>
+      {% endif %}
       {% if item.detail %}<span class="status-item-detail">{{ item.detail }}</span>{% endif %}
-    </div>
+      {% if item.time %}<time class="status-item-time" datetime="{{ item.time }}" data-rx-time="age">{{ item.time | rx_age }}</time>{% endif %}
+    </li>
     {% endfor %}
-  </div>
+  </ul>
+  {% endfor %}
   {% else %}
   <p class="empty-state">No items.</p>
   {% endif %}

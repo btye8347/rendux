@@ -1,0 +1,15 @@
+# 0.2 widget demos: R-4 status_grid groups, R-11 item_list sources and ages,
+# R-9 link_grid, R-2 media_image, R-3 agenda. Times come from the route
+# (view_ctx) so ages stay realistic.
+workspace:
+  layout:
+    - type: grid
+      columns: 2
+      gap: md
+      children:
+        - widget: status_grid
+          title: Checks (R-4)
+          group_by: group
+          sort: down_first
+          items: $ctx.checks
+          summary: $ctx.checks_summary

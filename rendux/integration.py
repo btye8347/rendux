@@ -26,6 +26,7 @@ from rendux.core.panels import (
     render_envelope,
 )
 from rendux.core.registries import register_core_services
+from rendux.core.filters import install_filters
 from rendux.core.shell import build_header
 from rendux.core.themes import ThemeService
 from rendux.paths import static_dir, templates_dir
@@ -206,7 +207,9 @@ def create_templates(
 ) -> Jinja2Templates:
     """Jinja environment with RendUX templates first, then host overrides."""
     directories = [str(templates_dir()), *[str(p) for p in extra_dirs]]
-    return Jinja2Templates(directory=directories)
+    templates = Jinja2Templates(directory=directories)
+    install_filters(templates.env)
+    return templates
 
 
 def configure_app(

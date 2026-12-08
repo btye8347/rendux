@@ -79,7 +79,9 @@ class LayoutRenderer:
     """Walks an RDL node tree and renders it to an HTML string."""
 
     def __init__(self, env: Environment, *, strict: bool = False) -> None:
-        self._env = env
+        from rendux.core.filters import install_filters
+
+        self._env = install_filters(env)
         self._strict = strict
 
     @property
@@ -327,6 +329,13 @@ class LayoutRenderer:
         contract = load_widget_registry().get(widget)
         if not contract or contract.get("status") != "verified":
             return
+        if contract.get("strict_validate"):
+            # 0.2 widgets: types, enums and item schemas are enforced too.
+            from rendux.core.validate import validate_props
+
+            errors = validate_props(widget, params)
+            if errors:
+                raise LayoutConfigError("; ".join(errors))
         alias_map = canonical_prop_names(contract)
         known = set(contract.get("props", {})) | set(alias_map.keys())
         for key in params:

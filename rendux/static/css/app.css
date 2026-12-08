@@ -1966,3 +1966,16 @@ body.rx-resizing { cursor: col-resize; user-select: none; }
 .rx-tab.active { color: var(--rx-text); border-bottom-color: var(--rx-accent); font-weight: 600; }
 .rx-tabpanel:focus { outline: none; }
 @media (max-width: 699.98px) { .rx-page-tabs { --rx-workspace-pad: 1rem; } }
+
+/* ── status_grid groups, links, ages (0.2, R-4) ───────────────────────── */
+.status-grid-items { list-style: none; margin: 0; padding: 0; }
+.status-grid-items + .status-grid-group { margin-top: 0.85rem; }
+.status-grid-group {
+  margin: 0 0 0.45rem; font-size: 0.72rem; font-weight: 600; letter-spacing: 0.04em;
+  text-transform: uppercase; color: var(--rx-text-3);
+}
+.status-info .status-dot { background: var(--rx-accent); }
+.status-item-link { text-decoration: none; }
+.status-item-link:hover { text-decoration: underline; }
+.status-item-time { margin-left: auto; font-size: 0.75rem; color: var(--rx-text-3); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.status-grid-item { min-width: 0; flex-wrap: wrap; }
