@@ -97,6 +97,11 @@ clock: 12h                   # or 24h
 empty_message: Nothing planned
 ```
 
+Dates: timed items (`all_day: false`) send `start`/`end` as ISO 8601 date-times with an offset
+(`2026-12-08T14:00:00-05:00`). All-day items send plain ISO dates with no time or offset (`2026-12-09`), and
+`end` is exclusive as in iCalendar: a one-day event has `end` = the next day, or no `end`. "Today" is taken in the
+offset of the timed items.
+
 Groups by day with labels "Today", "Tomorrow", then weekday and date; all-day items first in each day; `label` shows
 as a small tag (for example which calendar). Acceptance: fixtures with all-day, multi-day and cross-midnight events
 render in the right groups; 12h and 24h both correct.
