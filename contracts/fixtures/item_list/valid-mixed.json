@@ -1,0 +1,9 @@
+{
+  "title": "Recent",
+  "items": [
+    {"title": "Release notes posted", "source": "Feed A", "time": "2026-12-08T17:30:00Z", "link": "https://example.org/notes", "external": true},
+    {"title": "Local page", "link": "/panels", "time": "2026-12-06T20:30:00+00:00"},
+    {"title": "Plain item", "description": "No link, no time", "status": "info"},
+    {"title": "Source only", "source": "Feed B", "meta": "draft"}
+  ]
+}
