@@ -1,0 +1,14 @@
+{
+  "days": 3,
+  "clock": "12h",
+  "items": [
+    {"start": "2026-12-08T14:00:00-06:00", "end": "2026-12-08T15:00:00-06:00", "all_day": false, "title": "Review", "location": "Room 2", "label": "Work"},
+    {"start": "2026-12-08", "all_day": true, "title": "Holiday", "label": "Home"},
+    {"start": "2026-12-08T23:00:00-06:00", "end": "2026-12-09T01:00:00-06:00", "all_day": false, "title": "Night job"},
+    {"start": "2026-12-09", "end": "2026-12-12", "all_day": true, "title": "Trip"},
+    {"start": "2026-12-09T08:30:00-06:00", "all_day": false, "title": "Call"},
+    {"start": "2026-12-10T18:00:00-06:00", "end": "2026-12-10T19:00:00-06:00", "all_day": false, "title": "Dinner"},
+    {"start": "2026-12-07T10:00:00-06:00", "end": "2026-12-07T11:00:00-06:00", "all_day": false, "title": "Yesterday"},
+    {"start": "2026-12-12T10:00:00-06:00", "all_day": false, "title": "Too late"}
+  ]
+}
