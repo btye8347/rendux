@@ -3,6 +3,29 @@
 Items refer to `docs/roadmap-0.2.md` (R-n). Fixtures for each item live in
 `contracts/fixtures/<feature>/` and ship in the wheel.
 
+## 0.2.0a3 — 2026-12-08
+
+Holds **R-4**, **R-11** and **R-9** (plus everything in a1 and a2).
+
+### Added
+
+- **R-4 Status grid groups, links and ages.** `status_grid` takes `group_by: group`
+  and `sort: down_first | label | none` (default `none`); items gain `group`, `href`
+  (external links open in a new tab with `rel="noopener noreferrer"`) and `time`
+  (ISO 8601 with offset, shown as an age such as "3 h" and kept fresh by
+  `RX.time`). The panel summary is the R-10 `summary` prop. Fixtures: `status_grid/`.
+- **R-11 List items with source and age.** `item_list` items gain `source`, `time`
+  (age) and `external` (new tab, `rel="noopener noreferrer"`, only with `link`).
+  Fixtures: `item_list/`.
+- **R-9 Link grid.** New `link_grid` widget: items `{label, href, group,
+  description?, status?: ok|warn|error|unknown, icon?}`, groups in first-appearance
+  order, `filter: true` adds a filter box (`/` focuses it unless typing, Enter opens
+  the first match, Escape clears). Fixtures: `link_grid/`.
+- Contracts may set `"strict_validate": true`; strict mode then checks prop and item
+  types against the contract, not just names. `status_grid`, `item_list` and
+  `link_grid` use it.
+- Demo page `/new` shows the 0.2 widgets.
+
 ## 0.2.0a2 — 2026-12-08
 
 Holds **R-6**, **R-10** and **R-7** (plus everything in a1).

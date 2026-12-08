@@ -229,14 +229,14 @@ order, smallest dependency first: R-13, R-1, R-6, R-10, R-7, R-4, R-11, R-9, R-2
 | R-1 | released in a1 (fixtures `panel-envelope/`, `async-panel/`) | v0.2.0a1 |
 | R-2 | contract agreed 2026-12-08 | — |
 | R-3 | contract agreed 2026-12-08 | — |
-| R-4 | built 2026-12-08 (fixtures `status_grid/`; summary in the header slot via R-10, in a tile with R-5) | — |
+| R-4 | released in a3 (fixtures `status_grid/`; summary in a tile comes with R-5) | v0.2.0a3 |
 | R-5 | contract agreed 2026-12-08 | — |
 | R-6 | released in a2 (fixtures `grid-sizes/`) | v0.2.0a2 |
 | R-7 | released in a2 (fixtures `page-tabs/`) | v0.2.0a2 |
 | R-8 | contract agreed 2026-12-08 | — |
-| R-9 | built 2026-12-08 (fixtures `link_grid/`) | — |
+| R-9 | released in a3 (fixtures `link_grid/`) | v0.2.0a3 |
 | R-10 | released in a2 (fixtures `shell-header/`, `summary/`) | v0.2.0a2 |
-| R-11 | built 2026-12-08 (fixtures `item_list/`) | — |
+| R-11 | released in a3 (fixtures `item_list/`) | v0.2.0a3 |
 | R-12 | contract agreed 2026-12-08 | — |
 | R-13 | released in a1 (fixtures `csrf/`) | v0.2.0a1 |
 | R-14 | contract agreed 2026-12-08 | — |
