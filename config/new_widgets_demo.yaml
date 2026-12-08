@@ -28,3 +28,9 @@ workspace:
           caption: Refreshes every 5 s; every third load fails
           subcaption: $ctx.image_time
           aspect: "4:3"
+        - widget: agenda
+          title: Agenda (R-3)
+          days: 3
+          clock: 12h
+          items: $ctx.events
+          empty_message: Nothing planned

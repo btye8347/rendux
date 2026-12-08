@@ -2020,3 +2020,17 @@ body.rx-resizing { cursor: col-resize; user-select: none; }
 .media-caption { display: flex; justify-content: space-between; gap: 0.5rem; margin-top: 0.35rem; font-size: 0.8rem; }
 .media-caption-main { font-weight: 500; }
 .media-caption-sub { color: var(--rx-text-3); }
+
+/* ── R-3: agenda ────────────────────────────────────────────────────────── */
+.agenda-day + .agenda-day { margin-top: 0.75rem; }
+.agenda-day-label { font-size: 0.78rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; color: var(--rx-text-3); margin: 0 0 0.3rem; }
+.agenda-list { list-style: none; margin: 0; padding: 0; }
+.agenda-event { display: flex; align-items: baseline; gap: 0.6rem; padding: 0.3rem 0; border-bottom: 1px solid var(--rx-border-subtle); }
+.agenda-event:last-child { border-bottom: none; }
+.agenda-time { flex: 0 0 8.5rem; font-size: 0.8rem; color: var(--rx-text-2); font-variant-numeric: tabular-nums; }
+.agenda-all-day .agenda-time { color: var(--rx-accent); }
+.agenda-main { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+.agenda-title { font-weight: 500; }
+.agenda-location { font-size: 0.75rem; color: var(--rx-text-3); }
+.agenda-tag { flex-shrink: 0; font-size: 0.7rem; padding: 0.05rem 0.4rem; border-radius: 999px; background: var(--rx-surface-subtle); color: var(--rx-text-2); border: 1px solid var(--rx-border-subtle); }
+@media (max-width: 699.98px) { .agenda-time { flex-basis: 6.5rem; } }

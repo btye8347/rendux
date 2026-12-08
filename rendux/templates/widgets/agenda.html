@@ -1,0 +1,25 @@
+{%- set agenda_days = items | rx_agenda(days or 3, clock or "24h", rx_now | default(none)) -%}
+<div class="widget-agenda">
+  {% if title %}<h2 class="widget-title">{{ title }}</h2>{% endif %}
+  {% if agenda_days %}
+  {% for day in agenda_days %}
+  <section class="agenda-day">
+    <h3 class="agenda-day-label"><time datetime="{{ day.date }}">{{ day.label }}</time></h3>
+    <ul class="agenda-list" role="list">
+      {% for ev in day.events %}
+      <li class="agenda-event{% if ev.all_day %} agenda-all-day{% endif %}{% if ev.continued %} agenda-continued{% endif %}">
+        <span class="agenda-time">{{ ev.time }}</span>
+        <span class="agenda-main">
+          <span class="agenda-title">{{ ev.title }}</span>
+          {% if ev.location %}<span class="agenda-location">{{ ev.location }}</span>{% endif %}
+        </span>
+        {% if ev.label %}<span class="agenda-tag">{{ ev.label }}</span>{% endif %}
+      </li>
+      {% endfor %}
+    </ul>
+  </section>
+  {% endfor %}
+  {% else %}
+  <p class="empty-state">{{ empty_message | default("Nothing planned.") }}</p>
+  {% endif %}
+</div>

@@ -1,8 +1,67 @@
 {
   "version": "0.2.0",
   "description": "Closed vocabulary for LLM RDL authoring. Only these verified widgets may be emitted.",
-  "widget_count": 23,
+  "widget_count": 24,
   "widgets": [
+    {
+      "name": "agenda",
+      "description": "Upcoming events grouped by day (Today, Tomorrow, then weekday and date); all-day events first; events spanning midnight show on each day.",
+      "accepts_each": false,
+      "interaction": {
+        "profile": "static"
+      },
+      "props": {
+        "title": {
+          "type": "string",
+          "required": false
+        },
+        "items": {
+          "type": "list",
+          "required": true
+        },
+        "days": {
+          "type": "int",
+          "min": 1,
+          "required": false
+        },
+        "clock": {
+          "type": "enum",
+          "enum": [
+            "12h",
+            "24h"
+          ],
+          "required": false
+        },
+        "empty_message": {
+          "type": "string",
+          "required": false
+        }
+      },
+      "item_schema": {
+        "required": {
+          "start": {
+            "type": "date_or_datetime"
+          },
+          "all_day": {
+            "type": "bool"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "optional": {
+          "end": {
+            "type": "date_or_datetime"
+          },
+          "location": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          }
+        }
+      }
+    },
     {
       "name": "alert",
       "description": "Inline notice banner for info, success, warn, or error messages.",

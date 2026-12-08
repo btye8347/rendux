@@ -310,6 +310,15 @@ def _iso(delta: timedelta) -> str:
     return (datetime.now(timezone.utc) + delta).isoformat(timespec="seconds")
 
 
+def _local(day: int, hour: int, minute: int = 0) -> str:
+    base = datetime.now().astimezone().replace(hour=0, minute=0, second=0, microsecond=0)
+    return (base + timedelta(days=day, hours=hour, minutes=minute)).isoformat(timespec="seconds")
+
+
+def _local_date(day: int) -> str:
+    return (datetime.now().astimezone() + timedelta(days=day)).date().isoformat()
+
+
 def new_widgets_ctx() -> dict:
     """Data for the /new demo (generic sample values, relative to now)."""
     return {
@@ -329,6 +338,14 @@ def new_widgets_ctx() -> dict:
             {"label": "Example", "href": "https://example.org/", "group": "Outside", "description": "External site", "status": "unknown"},
         ],
         "image_time": _iso(timedelta(minutes=-3)),
+        "events": [
+            {"start": _local(0, 14), "end": _local(0, 15), "all_day": False, "title": "Review", "location": "Room 2", "label": "Work"},
+            {"start": _local_date(0), "all_day": True, "title": "Day off", "label": "Home"},
+            {"start": _local(0, 23), "end": _local(1, 1), "all_day": False, "title": "Night job"},
+            {"start": _local_date(1), "end": _local_date(4), "all_day": True, "title": "Trip"},
+            {"start": _local(1, 8, 30), "all_day": False, "title": "Call"},
+            {"start": _local(2, 18), "end": _local(2, 19), "all_day": False, "title": "Dinner", "label": "Home"},
+        ],
         "recent": [
             {"title": "Outside article", "source": "Feed A", "time": _iso(timedelta(hours=-3)), "link": "https://example.org/", "external": True},
             {"title": "Panels demo", "source": "This site", "time": _iso(timedelta(days=-2)), "link": "/panels"},
