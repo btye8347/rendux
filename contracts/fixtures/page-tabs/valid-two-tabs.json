@@ -1,0 +1,1 @@
+{"tabs": {"param": "tab", "remember": true}, "sections": [{"id": "now", "label": "Now", "overview": true, "children": [{"widget": "alert", "message": "Overview"}]}, {"id": "lab", "label": "Lab", "children": [{"type": "section", "id": "lab-panel", "heading": "Lab", "load": "/partials/lab", "every": "30s"}]}]}
