@@ -657,6 +657,87 @@
     if (document.visibilityState === 'visible') RX.panels.wake();
   });
 
+  // ── tabs as page sections (R-7) ────────────────────────────────────────
+  //
+  // Server renders every section and marks the inactive ones hidden, chosen
+  // from ?<param>=<id> (deep link), else the overview section. Here: clicks
+  // push history, Back/Forward re-apply the URL, the last tab is remembered
+  // when data-rx-remember="true", and panels in a newly shown tab wake.
+
+  RX.component('[data-rx-page-tabs]', function (root) {
+    var param = root.getAttribute('data-rx-param') || 'tab';
+    var fallback = root.getAttribute('data-rx-default');
+    var remember = root.getAttribute('data-rx-remember') === 'true';
+    var key = 'rx-tab:' + location.pathname + ':' + param;
+    var tabs = Array.prototype.slice.call(root.querySelectorAll('[data-rx-tab]'));
+    var ids = tabs.map(function (t) { return t.getAttribute('data-rx-tab'); });
+
+    function fromUrl() {
+      try { return new URL(location.href).searchParams.get(param); } catch (e) { return null; }
+    }
+
+    function urlFor(id) {
+      var u = new URL(location.href);
+      u.searchParams.set(param, id);
+      return u.pathname + u.search + u.hash;
+    }
+
+    function show(id, how, focus) {
+      if (ids.indexOf(id) === -1) id = fallback;
+      tabs.forEach(function (t) {
+        var on = t.getAttribute('data-rx-tab') === id;
+        t.classList.toggle('active', on);
+        t.setAttribute('aria-selected', on ? 'true' : 'false');
+        t.setAttribute('tabindex', on ? '0' : '-1');
+        if (on && focus) t.focus();
+      });
+      var shown = null;
+      root.querySelectorAll('[data-rx-tabpanel]').forEach(function (p) {
+        var on = p.getAttribute('data-rx-tabpanel') === id;
+        p.hidden = !on;
+        if (on) shown = p;
+      });
+      root.setAttribute('data-rx-active', id);
+      if (remember) RX.storage.set(key, id);
+      if (how === 'push' && fromUrl() !== id) history.pushState({ rxTab: id }, '', urlFor(id));
+      if (shown && RX.panels) RX.panels.wake(shown);
+    }
+
+    root.addEventListener('click', function (e) {
+      var t = e.target instanceof Element ? e.target.closest('[data-rx-tab]') : null;
+      if (!t || e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
+      e.preventDefault();
+      show(t.getAttribute('data-rx-tab'), 'push');
+    });
+
+    root.addEventListener('keydown', function (e) {
+      var t = e.target instanceof Element ? e.target.closest('[data-rx-tab]') : null;
+      if (!t) return;
+      var i = tabs.indexOf(t), n = -1;
+      if (e.key === 'ArrowRight') n = (i + 1) % tabs.length;
+      else if (e.key === 'ArrowLeft') n = (i - 1 + tabs.length) % tabs.length;
+      else if (e.key === 'Home') n = 0;
+      else if (e.key === 'End') n = tabs.length - 1;
+      if (n === -1) return;
+      e.preventDefault();
+      show(ids[n], 'push', true);
+    });
+
+    window.addEventListener('popstate', function () {
+      if (!document.documentElement.contains(root)) return;
+      show(fromUrl() || fallback, 'none');
+    });
+
+    // Initial: a deep link wins; otherwise the remembered tab.
+    var initial = fromUrl();
+    if (!initial && remember) initial = RX.storage.get(key, null);
+    if (initial && ids.indexOf(initial) !== -1 && initial !== root.querySelector('[data-rx-tab].active').getAttribute('data-rx-tab')) {
+      show(initial, 'none');
+    } else {
+      root.setAttribute('data-rx-active', (root.querySelector('[data-rx-tab].active') || tabs[0]).getAttribute('data-rx-tab'));
+    }
+  });
+
   // ── HTMX: CSRF header + init after swap ────────────────────────────────
 
   document.addEventListener('htmx:configRequest', function (e) {

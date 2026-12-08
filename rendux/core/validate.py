@@ -222,6 +222,75 @@ def validate_layout(nodes: list[Any], *, data: dict[str, Any] | None = None) -> 
     return [f"{i.path}: {i.message}" for i in issues if i.level == "error"]
 
 
+# ── page tabs (R-7) ──────────────────────────────────────────────────────────
+
+_TAB_PARAM_RE = re.compile(r"^[a-z][a-z0-9_-]*$")
+_SECTION_ID_RE = re.compile(r"^[a-z0-9][a-z0-9_-]*$")
+
+
+def validate_workspace(workspace: Any, *, lint_children: bool = True) -> list[str]:
+    """Validate a view ``workspace``; checks the R-7 ``tabs`` / ``sections`` form."""
+    if not isinstance(workspace, dict):
+        return ["workspace: must be a mapping"]
+    errors: list[str] = []
+    if "sections" not in workspace:
+        if "tabs" in workspace:
+            errors.append("workspace: 'tabs' needs 'sections'")
+        if lint_children and isinstance(workspace.get("layout"), list):
+            errors += validate_layout(workspace["layout"])
+        return errors
+    if "layout" in workspace:
+        errors.append("workspace: use either 'layout' or 'sections', not both")
+    tabs = workspace.get("tabs", {})
+    if tabs is None:
+        tabs = {}
+    if not isinstance(tabs, dict):
+        errors.append("workspace.tabs: must be a mapping")
+        tabs = {}
+    for key in tabs:
+        if key not in ("param", "remember"):
+            errors.append(f"workspace.tabs: unknown key {key!r}")
+    if "param" in tabs and not (isinstance(tabs["param"], str) and _TAB_PARAM_RE.match(tabs["param"])):
+        errors.append(f"workspace.tabs.param: {tabs['param']!r} is not a valid query parameter name")
+    if "remember" in tabs and not isinstance(tabs["remember"], bool):
+        errors.append("workspace.tabs.remember: must be true or false")
+    sections = workspace.get("sections")
+    if not isinstance(sections, list) or not sections:
+        errors.append("workspace.sections: must be a non-empty list")
+        return errors
+    seen: set[str] = set()
+    overviews = 0
+    for i, sec in enumerate(sections):
+        where = f"workspace.sections[{i}]"
+        if not isinstance(sec, dict):
+            errors.append(f"{where}: must be a mapping")
+            continue
+        for key in sec:
+            if key not in ("id", "label", "overview", "children"):
+                errors.append(f"{where}: unknown key {key!r}")
+        sid = sec.get("id")
+        if not (isinstance(sid, str) and _SECTION_ID_RE.match(sid)):
+            errors.append(f"{where}.id: {sid!r} must be a lowercase slug")
+        elif sid in seen:
+            errors.append(f"{where}.id: duplicate section id {sid!r}")
+        else:
+            seen.add(sid)
+        if not (isinstance(sec.get("label"), str) and sec["label"].strip()):
+            errors.append(f"{where}: missing label")
+        if "overview" in sec and not isinstance(sec["overview"], bool):
+            errors.append(f"{where}.overview: must be true or false")
+        if sec.get("overview") is True:
+            overviews += 1
+        children = sec.get("children", [])
+        if not isinstance(children, list):
+            errors.append(f"{where}.children: must be a list")
+        elif lint_children and children:
+            errors += [f"{where}: {e}" for e in validate_layout(children)]
+    if overviews > 1:
+        errors.append("workspace.sections: at most one section may set overview: true")
+    return errors
+
+
 # ── fixtures ─────────────────────────────────────────────────────────────────
 
 

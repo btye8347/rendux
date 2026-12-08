@@ -325,6 +325,7 @@ def render_view(
             **dict(tmpl.env.globals),
             **svc.view_data(view_id),
             **(view_ctx or {}),
+            "rx_query": dict(request.query_params),
         }
         layout_html = renderer.render(ws["value"], render_ctx)
         workspace_template = "workspaces/_declarative.html"

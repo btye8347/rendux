@@ -1,0 +1,36 @@
+# R-7 demo: tabs as page sections. ?tab=lab deep-links; panels in hidden tabs
+# do not poll; the last tab is remembered.
+workspace:
+  tabs:
+    param: tab
+    remember: true
+  sections:
+    - id: now
+      label: Now
+      overview: true
+      children:
+        - widget: alert
+          variant: info
+          title: Tabs as page sections (R-7)
+          message: "Try ?tab=lab, reload, and the Back button. The Lab panel only polls while its tab is shown."
+        - type: section
+          id: tabs-now-panel
+          heading: Now
+          load: /demo/tabs/now
+          every: 3s
+    - id: lab
+      label: Lab
+      children:
+        - type: section
+          id: tabs-lab-panel
+          heading: Lab (polls every 2 s while shown)
+          load: /demo/tabs/lab
+          every: 2s
+    - id: notes
+      label: Notes
+      children:
+        - widget: item_list
+          title: Notes
+          items:
+            - {title: Sections render on the server, description: "Inactive ones are hidden"}
+            - {title: Links work without JavaScript, description: "Each tab is ?tab=<id>"}

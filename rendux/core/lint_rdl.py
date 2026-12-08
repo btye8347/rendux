@@ -59,12 +59,15 @@ class RdlLinter:
           workspace = view.get("workspace", {})
           if not isinstance(workspace, dict):
               continue
-          layout = workspace.get("layout")
-          if layout is None:
-              continue
           static_data = view.get("data", {})
           if not isinstance(static_data, dict):
               static_data = {}
+          if "sections" in workspace or "tabs" in workspace:
+              self._lint_page_tabs(workspace, f"views.{view_id}.workspace", static_data)
+              continue
+          layout = workspace.get("layout")
+          if layout is None:
+              continue
           self._lint_nodes(
               layout if isinstance(layout, list) else [layout],
               path=f"views.{view_id}.workspace.layout",
@@ -432,6 +435,23 @@ class RdlLinter:
               static_data=static_data,
               in_each=in_each,
           )
+
+  def _lint_page_tabs(self, workspace: dict[str, Any], path: str, static_data: dict[str, Any]) -> None:
+      """R-7: workspace tabs + sections."""
+      from rendux.core.validate import validate_workspace
+
+      for err in validate_workspace(workspace, lint_children=False):
+          self._add("error", path, err)
+      sections = workspace.get("sections")
+      if not isinstance(sections, list):
+          return
+      all_children: list[Any] = []
+      for i, sec in enumerate(sections):
+          if not isinstance(sec, dict) or not isinstance(sec.get("children"), list):
+              continue
+          self._lint_nodes(sec["children"], path=f"{path}.sections[{i}].children", static_data=static_data)
+          all_children.extend(sec["children"])
+      self._lint_unique_ids(all_children, f"{path}.sections")
 
   def _lint_shell(self, shell: Any, path: str) -> None:
       """R-10: shell.header block (views may override it)."""

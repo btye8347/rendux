@@ -1103,6 +1103,43 @@
           }
         }
       }
+    },
+    "page_tabs": {
+      "description": "R-7: workspace {tabs, sections} instead of layout. The tab bar is part of the page chrome; ?<param>=<id> deep-links; panels in hidden tabs do not poll.",
+      "workspace_keys": [
+        "tabs",
+        "sections"
+      ],
+      "tabs": {
+        "param": {
+          "type": "string",
+          "default": "tab",
+          "pattern": "^[a-z][a-z0-9_-]*$"
+        },
+        "remember": {
+          "type": "bool",
+          "default": false
+        }
+      },
+      "section": {
+        "id": {
+          "type": "string",
+          "required": true,
+          "pattern": "^[a-z0-9][a-z0-9_-]*$"
+        },
+        "label": {
+          "type": "string",
+          "required": true
+        },
+        "overview": {
+          "type": "bool",
+          "default": false
+        },
+        "children": {
+          "type": "list",
+          "default": []
+        }
+      }
     }
   },
   "panel_envelope": {

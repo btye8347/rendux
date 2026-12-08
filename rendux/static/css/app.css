@@ -1947,3 +1947,22 @@ body.rx-resizing { cursor: col-resize; user-select: none; }
 .rx-summary-error .rx-summary-dot { background: var(--rx-error); }
 .rx-summary-info .rx-summary-dot { background: var(--rx-accent); }
 .rx-summary-loading { color: var(--rx-text-2); }
+
+/* ── Tabs as page sections (0.2, R-7) ─────────────────────────────────── */
+.rx-page-tabs { min-width: 0; }
+.rx-tabbar {
+  position: sticky; top: calc(-1 * var(--rx-workspace-pad, 1.25rem)); z-index: 2;
+  margin: calc(-1 * var(--rx-workspace-pad, 1.25rem)) calc(-1 * var(--rx-workspace-pad, 1.25rem)) var(--rx-space-lg, 1rem);
+  padding: 0 var(--rx-workspace-pad, 1.25rem);
+  background: var(--rx-bg); border-bottom: 1px solid var(--rx-border);
+  overflow-x: auto; scrollbar-width: thin;
+}
+.rx-tabbar-list { display: flex; gap: 0.25rem; min-width: max-content; }
+.rx-tab {
+  display: inline-flex; align-items: center; padding: 0.65rem 0.9rem; font-size: 0.9rem;
+  color: var(--rx-text-2); text-decoration: none; border-bottom: 2px solid transparent;
+}
+.rx-tab:hover { color: var(--rx-text); }
+.rx-tab.active { color: var(--rx-text); border-bottom-color: var(--rx-accent); font-weight: 600; }
+.rx-tabpanel:focus { outline: none; }
+@media (max-width: 699.98px) { .rx-page-tabs { --rx-workspace-pad: 1rem; } }

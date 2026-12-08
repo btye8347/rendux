@@ -232,7 +232,7 @@ order, smallest dependency first: R-13, R-1, R-6, R-10, R-7, R-4, R-11, R-9, R-2
 | R-4 | contract agreed 2026-12-08 | — |
 | R-5 | contract agreed 2026-12-08 | — |
 | R-6 | built 2026-12-08 (fixtures `grid-sizes/`) | — |
-| R-7 | contract agreed 2026-12-08 | — |
+| R-7 | built 2026-12-08 (fixtures `page-tabs/`) | — |
 | R-8 | contract agreed 2026-12-08 | — |
 | R-9 | contract agreed 2026-12-08 | — |
 | R-10 | built 2026-12-08 (fixtures `shell-header/`, `summary/`) | — |

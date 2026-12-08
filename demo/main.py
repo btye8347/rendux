@@ -104,6 +104,22 @@ def create_app() -> FastAPI:
             templates=templates,
         )
 
+    @app.get("/tabs", response_class=HTMLResponse)
+    def tabs(request: Request) -> HTMLResponse:
+        return render_view(request, "tabs", "Tabs", templates=templates)
+
+    _tab_counts: dict[str, int] = {"now": 0, "lab": 0}
+
+    @app.get("/demo/tabs/{name}", response_class=HTMLResponse)
+    def tab_panel(name: str) -> HTMLResponse:
+        if name not in _tab_counts:
+            return HTMLResponse("Not found", status_code=404)
+        _tab_counts[name] += 1
+        return HTMLResponse(
+            f'<p class="rx-text-sm" data-count="{_tab_counts[name]}">'
+            f"{name.title()} answer #{_tab_counts[name]}</p>"
+        )
+
     @app.get("/sizes", response_class=HTMLResponse)
     def sizes(request: Request) -> HTMLResponse:
         return render_view(request, "sizes", "Grid sizes", templates=templates)

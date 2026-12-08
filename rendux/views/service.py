@@ -76,6 +76,17 @@ class ViewConfigService:
           2. workspace.template → {"kind": "template", "value": "path/to.html"}
           3. fallback → {"kind": "template", "value": "workspaces/<id>.html"}
         """
+        ws = self._workspace(view_id) or {}
+        if "sections" in ws and "layout" in ws:
+            raise ViewConfigError(
+                f"View {view_id!r}: workspace has both 'layout' and 'sections'"
+            )
+        if "sections" in ws:
+            # R-7: tabs as page sections render as one internal page_tabs node.
+            return {
+                "kind": "layout",
+                "value": [{"page_tabs": ws.get("tabs") or {}, "sections": ws.get("sections") or []}],
+            }
         layout = self.workspace_layout(view_id)
         if layout is not None:
             return {"kind": "layout", "value": layout}

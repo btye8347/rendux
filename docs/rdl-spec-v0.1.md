@@ -120,6 +120,26 @@ alert above the last good content, dimmed (error); the last good content with
 "Updated {age} ago" (stale). `poll` / `poll_url` remain aliases of `every` / `load`
 for 0.2 with a lint warning; ids must be unique.
 
+### 2.2b Tabs as page sections (0.2, R-7)
+
+A view `workspace` may hold `tabs` + `sections` instead of `layout`:
+
+```yaml
+workspace:
+  tabs:
+    param: tab               # query parameter; default "tab"
+    remember: true           # last tab kept in localStorage; deep links win
+  sections:
+    - { id: now, label: Now, overview: true, children: [ ... ] }
+    - { id: lab, label: Lab, children: [ ... ] }
+```
+
+Every section renders on the server; the inactive ones are `hidden`. `?tab=lab`
+opens Lab (no JavaScript needed); clicks push history so reload and Back behave;
+arrow keys move between tabs. Section ids are unique slugs; at most one section sets
+`overview: true` (the default tab, else the first). Async panels (R-1) in hidden tabs
+do not poll and refresh once when their tab is shown.
+
 ### 2.3 Shorthand nodes
 
 ```yaml

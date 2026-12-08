@@ -56,7 +56,7 @@ def find_layout_node(nodes: list[Any] | None, node_id: str) -> dict[str, Any] | 
             continue
         if node.get("id") == node_id:
             return node
-        for key in ("children", "primary", "secondary"):
+        for key in ("children", "primary", "secondary", "sections"):
             child_nodes = node.get(key)
             if isinstance(child_nodes, list):
                 found = find_layout_node(child_nodes, node_id)
@@ -161,6 +161,8 @@ class LayoutRenderer:
 
         if "widget" in node:
             return self._widget(node, ctx, item)
+        if "page_tabs" in node:
+            return self._page_tabs(node, ctx, depth)
         if "type" in node:
             return self._container(node, ctx, depth)
         if node.get("divider"):
@@ -189,6 +191,12 @@ class LayoutRenderer:
 
         if "widget" in node:
             self._collect_widget(node, ctx, item, out)
+            return
+        if "page_tabs" in node:
+            for sec in node.get("sections") or []:
+                if isinstance(sec, dict):
+                    for child in sec.get("children") or []:
+                        self._collect_node(child, ctx, None, depth + 1, out)
             return
         if "type" in node:
             self._collect_container(node, ctx, depth, out)
@@ -482,6 +490,59 @@ class LayoutRenderer:
             f'<div class="{css} rx-panel-content" data-rx-panel-body>{body}</div>'
             "</div>"
         )
+
+    # ── page tabs (R-7) ──────────────────────────────────────────────────────
+
+    def _page_tabs(self, node: dict[str, Any], ctx: dict[str, Any], depth: int) -> str:
+        from rendux.core.validate import validate_workspace
+
+        tabs = node.get("page_tabs") or {}
+        sections = node.get("sections") or []
+        workspace = {"tabs": tabs, "sections": sections}
+        errors = validate_workspace(workspace, lint_children=False)
+        if errors:
+            if self._strict:
+                raise LayoutConfigError("Invalid page tabs: " + "; ".join(errors))
+            sections = [
+                s for s in sections
+                if isinstance(s, dict) and isinstance(s.get("id"), str) and s.get("label")
+            ]
+            if not sections:
+                return ""
+        param = tabs.get("param") if isinstance(tabs.get("param"), str) else "tab"
+        remember = tabs.get("remember") is True
+        ids = [str(s["id"]) for s in sections]
+        default = next((str(s["id"]) for s in sections if s.get("overview") is True), ids[0])
+        query = ctx.get("rx_query") or {}
+        requested = query.get(param) if isinstance(query, dict) else None
+        active = requested if requested in ids else default
+
+        out = [
+            f'<div class="rx-page-tabs" data-rx-page-tabs data-rx-param="{escape(param)}"'
+            f' data-rx-default="{escape(default)}" data-rx-remember="{"true" if remember else "false"}">',
+            '<nav class="rx-tabbar" aria-label="Page sections"><div class="rx-tabbar-list" role="tablist">',
+        ]
+        for sec in sections:
+            sid = escape(str(sec["id"]))
+            on = str(sec["id"]) == active
+            out.append(
+                f'<a class="rx-tab{" active" if on else ""}" role="tab" id="rx-tab-{sid}"'
+                f' href="?{escape(param)}={sid}" data-rx-tab="{sid}"'
+                f' aria-controls="rx-tabpanel-{sid}" aria-selected="{"true" if on else "false"}"'
+                f' tabindex="{"0" if on else "-1"}">{escape(str(sec["label"]))}</a>'
+            )
+        out.append("</div></nav>")
+        for sec in sections:
+            sid = escape(str(sec["id"]))
+            on = str(sec["id"]) == active
+            inner = self.render(sec.get("children") or [], ctx, _depth=depth + 1)
+            out.append(
+                f'<section class="rx-tabpanel" role="tabpanel" id="rx-tabpanel-{sid}"'
+                f' data-rx-tabpanel="{sid}" aria-labelledby="rx-tab-{sid}" tabindex="-1"'
+                f'{"" if on else " hidden"}>{inner}</section>'
+            )
+        out.append("</div>")
+        return "\n".join(out)
 
     # ── grid sizes (R-6) ─────────────────────────────────────────────────────
 
