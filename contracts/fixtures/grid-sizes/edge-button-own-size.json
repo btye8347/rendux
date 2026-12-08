@@ -1,0 +1,1 @@
+{"type": "grid", "columns": 2, "children": [{"widget": "button", "size": "lg", "label": "Own size"}, {"widget": "button", "size": "wide", "label": "Layout size"}]}

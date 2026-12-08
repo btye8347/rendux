@@ -1,0 +1,1 @@
+{"type": "grid", "columns": "auto", "children": [{"type": "section", "size": "wide", "heading": "Wide section", "children": [{"widget": "alert", "message": "Inside"}]}, {"type": "stack", "size": "tall", "children": [{"widget": "stat_card", "label": "A", "value": "1"}]}]}

@@ -1,0 +1,1 @@
+{"type": "grid", "columns": 3, "children": [{"widget": "stat_card", "size": "wide", "each": [{"l": "A", "v": "1"}, {"l": "B", "v": "2"}], "label": "$item.l", "value": "$item.v"}]}

@@ -1,0 +1,1 @@
+{"type": "grid", "columns": 1, "children": [{"widget": "alert", "size": "large", "message": "Spans clamp to one column"}]}
