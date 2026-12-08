@@ -34,3 +34,23 @@ workspace:
           clock: 12h
           items: $ctx.events
           empty_message: Nothing planned
+    - type: section
+      id: summary-tiles
+      heading: Tiles (R-5)
+      description: Each child with a summary becomes a tile; open one to see the full widget in a drawer.
+      display: tiles
+      children:
+        - widget: status_grid
+          title: Checks
+          group_by: group
+          sort: down_first
+          items: $ctx.checks
+          summary: $ctx.checks_summary
+        - widget: item_list
+          title: Recent items
+          items: $ctx.recent
+          summary: {headline: "3 new", status: info}
+        - widget: agenda
+          title: Agenda
+          items: $ctx.events
+          summary: {headline: "Review at 2:00 PM", status: ok}

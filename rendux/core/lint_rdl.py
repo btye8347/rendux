@@ -404,6 +404,13 @@ class RdlLinter:
 
       self._lint_async(node, path)
 
+      display = node.get("display")
+      if display is not None:
+          if ctype != "section":
+              self._add("error", f"{path}.display", "display applies to sections only")
+          elif display != "tiles":
+              self._add("error", f"{path}.display", f"invalid display {display!r} — expected 'tiles'")
+
       if ctype == "split":
           for slot in ("primary", "secondary"):
               children = node.get(slot, [])

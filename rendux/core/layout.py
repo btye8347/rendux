@@ -460,6 +460,8 @@ class LayoutRenderer:
         return (" " + " ".join(classes)) if classes else ""
 
     def _container(self, node: dict, ctx: dict[str, Any], depth: int) -> str:
+        if self._strict and "display" in node and node.get("type") != "section":
+            raise LayoutConfigError("display applies to sections only")
         t = node.get("type", "")
 
         if t not in _KNOWN_TYPES:
@@ -605,7 +607,12 @@ class LayoutRenderer:
         heading = escape(str(node.get("heading", "")))
         desc = escape(str(node.get("description", "")))
         spec = self.panel_spec(node)
-        inner = self.render(node.get("children", []), ctx, _depth=depth + 1)
+        if self._strict and node.get("display") not in (None, "tiles"):
+            raise LayoutConfigError(f"invalid display {node.get('display')!r} — expected 'tiles'")
+        if node.get("display") == "tiles":
+            inner = self._tiles(node, ctx, depth)
+        else:
+            inner = self.render(node.get("children", []), ctx, _depth=depth + 1)
         spacing = self._spacing_classes(node, kind="section")
         panel_cls = " rx-panel" if spec else ""
         busy = spec is not None and not node.get("children")
@@ -627,6 +634,36 @@ class LayoutRenderer:
             )
         parts.append("</div>")
         return "\n".join(parts)
+
+    def _tiles(self, node: dict, ctx: dict[str, Any], depth: int) -> str:
+        """R-5: children with a ``summary`` become tiles that open a drawer."""
+        base = str(node.get("id") or f"rx-tiles-{depth}")
+        tiles: list[str] = []
+        rest: list[str] = []
+        for i, child in enumerate(node.get("children") or []):
+            summary = None
+            name = child.get("widget") if isinstance(child, dict) else None
+            if isinstance(name, str) and child.get("each") is None and "summary" in child:
+                if not self._check_when(child, ctx, None):
+                    continue
+                params = {k: v for k, v in child.items() if k not in _RESERVED}
+                resolved = self._resolve_all(params, ctx, None, widget=name)
+                summary = resolved.get("summary")
+            if not isinstance(summary, dict) or not summary.get("headline"):
+                rest.append(self.render([child], ctx, _depth=depth + 1))
+                continue
+            body = self.render([child], ctx, _depth=depth + 1)
+            label = resolved.get("title") or resolved.get("label") or name
+            tiles.append(
+                self._env.get_template("primitives/tile.html").render(
+                    tile_id=f"{base}-tile-{i}", label=label, summary=summary, body=Markup(body)
+                )
+            )
+        out = []
+        if tiles:
+            out.append('<ul class="rx-tiles" role="list">' + "".join(tiles) + "</ul>")
+        out.extend(rest)
+        return "\n".join(out)
 
     def _split(self, node: dict, ctx: dict[str, Any], depth: int) -> str:
         primary_html   = self.render(node.get("primary",   []), ctx, _depth=depth + 1)

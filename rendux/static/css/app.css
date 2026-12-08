@@ -2064,3 +2064,16 @@ body.rx-resizing { cursor: col-resize; user-select: none; }
 .chat-content.rx-md pre { margin: 0 0 0.5rem; padding: 0.5rem 0.6rem; border-radius: 6px; overflow-x: auto; background: var(--rx-code-bg); color: var(--rx-code-text); white-space: pre; }
 .chat-content.rx-md code { font-size: 0.85em; }
 .chat-message-stopped .chat-error { color: var(--rx-text-3); }
+
+/* ── R-5: section tiles ─────────────────────────────────────────────────── */
+.rx-tiles { list-style: none; margin: 0 0 0.75rem; padding: 0; display: grid; gap: 0.5rem; grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr)); }
+.rx-tile-btn {
+  width: 100%; display: flex; flex-direction: column; align-items: flex-start; gap: 0.35rem;
+  padding: 0.65rem 0.8rem; font: inherit; text-align: left; cursor: pointer;
+  border: 1px solid var(--rx-border); border-radius: 6px; background: var(--rx-surface); color: var(--rx-text);
+}
+.rx-tile-btn:hover { border-color: var(--rx-accent); }
+.rx-tile-error .rx-tile-btn { border-left: 3px solid var(--rx-error); }
+.rx-tile-warn .rx-tile-btn { border-left: 3px solid var(--rx-warn); }
+.rx-tile-label { font-weight: 600; font-size: 0.85rem; }
+.rx-tile-drawer { --drawer-size: min(36rem, 92vw); }

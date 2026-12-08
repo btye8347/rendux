@@ -1,0 +1,17 @@
+{# R-5: one tile of a `display: tiles` section. Params: tile_id, label, summary, body (Markup). #}
+{% set _st = summary.status if summary.status in ['ok', 'warn', 'error', 'info'] else 'info' %}
+<li class="rx-tile rx-tile-{{ _st }}">
+  <button type="button" class="rx-tile-btn" data-rx-action="dialog-open" data-rx-target="{{ tile_id }}" aria-haspopup="dialog">
+    <span class="rx-tile-label">{{ label }}</span>
+    {% with headline=summary.headline, status=summary.status %}{% include "primitives/summary.html" %}{% endwith %}
+  </button>
+  <dialog id="{{ tile_id }}" class="widget-drawer drawer-right rx-tile-drawer" aria-label="{{ label }}" data-rx-backdrop-close>
+    <div class="drawer-inner">
+      <div class="drawer-header">
+        <span class="drawer-title">{{ label }}</span>
+        <button type="button" class="drawer-close" data-rx-action="dialog-close" data-rx-target="{{ tile_id }}" aria-label="Close">✕</button>
+      </div>
+      <div class="drawer-body">{{ body }}</div>
+    </div>
+  </dialog>
+</li>

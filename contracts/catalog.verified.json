@@ -1256,6 +1256,16 @@
         ],
         "applies_to": "children of a grid",
         "description": "R-6: named size of a grid child (widget or container)."
+      },
+      "display": {
+        "type": "enum",
+        "enum": [
+          "tiles"
+        ],
+        "applies_to": [
+          "section"
+        ],
+        "description": "R-5: render children that carry a summary as compact tiles; activating one opens the full widget in a drawer."
       }
     },
     "grid_child_sizes": {
