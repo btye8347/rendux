@@ -1,6 +1,6 @@
 # RendUX 0.2 roadmap: capability requirements
 
-**Status:** draft 1, 2026-12-08. **Target tag:** `v0.2.0b1`. **Base:** `v0.1.0b3`.
+**Status:** agreed 2026-12-08 (contracts frozen for 0.2; changes by the rules below). **Target tag:** `v0.2.0b1`. **Base:** `v0.1.0b3`.
 
 RendUX 0.2 makes RendUX carry a real start page: a page of independent live panels, a docked streaming chat, and a
 link grid, all declared in RDL. The first consumer is a personal start page (a host app outside this repo); every
@@ -21,6 +21,17 @@ Rules that apply to every item:
 - Keyboard reachable, visible focus, `prefers-reduced-motion` respected, works at 375 px wide.
 - Times arrive as ISO 8601 strings with an offset; RendUX formats them in the browser's time zone unless the host
   passes `tz`.
+
+## Working with consumers
+
+- **Fixtures first.** Freezing an item's contract means committing its fixtures in
+  `contracts/fixtures/<widget or feature>/` (valid, edge and invalid JSON), bundled in the wheel. RendUX tests render
+  them; consumers validate their own data against the same contracts, so drift fails early on either side.
+- **Pre-releases.** After each batch of items, tag `v0.2.0aN` with the items it holds in `CHANGELOG.md`. Consumers
+  may try a pre-release; `v0.2.0b1` is the release they pin.
+- **Item status.** Each item below carries one of: contract agreed, fixture published, built, released in `aN`.
+- **Changes.** A change to a frozen shape updates this file, bumps the fixture, and is called out in the next
+  pre-release notes; consumers are told before the tag.
 
 ## R-1: Async panels with states
 
@@ -210,6 +221,25 @@ bundled in the wheel as today.
 
 Required: R-1, R-2, R-3, R-4, R-6, R-7, R-8, R-9, R-10, R-11, R-13, R-14 (R-12 is a test). Should: R-5. Suggested
 order, smallest dependency first: R-13, R-1, R-6, R-10, R-7, R-4, R-11, R-9, R-2, R-3, R-8, R-5, R-14.
+
+## Item status
+
+| Item | Status | Tag |
+|---|---|---|
+| R-1 | contract agreed 2026-12-08 | — |
+| R-2 | contract agreed 2026-12-08 | — |
+| R-3 | contract agreed 2026-12-08 | — |
+| R-4 | contract agreed 2026-12-08 | — |
+| R-5 | contract agreed 2026-12-08 | — |
+| R-6 | contract agreed 2026-12-08 | — |
+| R-7 | contract agreed 2026-12-08 | — |
+| R-8 | contract agreed 2026-12-08 | — |
+| R-9 | contract agreed 2026-12-08 | — |
+| R-10 | contract agreed 2026-12-08 | — |
+| R-11 | contract agreed 2026-12-08 | — |
+| R-12 | contract agreed 2026-12-08 | — |
+| R-13 | contract agreed 2026-12-08 | — |
+| R-14 | contract agreed 2026-12-08 | — |
 
 ## Later (not 0.2)
 
