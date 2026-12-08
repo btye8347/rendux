@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-__version__ = "0.2.0a3"
+__version__ = "0.2.0a4"
 
 from rendux.paths import (
     catalog_verified_path,

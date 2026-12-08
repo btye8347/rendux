@@ -227,17 +227,17 @@ order, smallest dependency first: R-13, R-1, R-6, R-10, R-7, R-4, R-11, R-9, R-2
 | Item | Status | Tag |
 |---|---|---|
 | R-1 | released in a1 (fixtures `panel-envelope/`, `async-panel/`) | v0.2.0a1 |
-| R-2 | built 2026-12-08 (fixtures `media_image/`) | — |
-| R-3 | built 2026-12-08 (fixtures `agenda/`) | — |
+| R-2 | released in a4 (fixtures `media_image/`) | v0.2.0a4 |
+| R-3 | released in a4 (fixtures `agenda/`) | v0.2.0a4 |
 | R-4 | released in a3 (fixtures `status_grid/`); summary in a tile built with R-5 | v0.2.0a3 |
-| R-5 | built 2026-12-08 (fixtures `tiles/`) | — |
+| R-5 | released in a4 (fixtures `tiles/`) | v0.2.0a4 |
 | R-6 | released in a2 (fixtures `grid-sizes/`) | v0.2.0a2 |
 | R-7 | released in a2 (fixtures `page-tabs/`) | v0.2.0a2 |
-| R-8 | built 2026-12-08 (fixtures `chat/`, `chat-events/`) | — |
+| R-8 | released in a4 (fixtures `chat/`, `chat-events/`) | v0.2.0a4 |
 | R-9 | released in a3 (fixtures `link_grid/`) | v0.2.0a3 |
 | R-10 | released in a2 (fixtures `shell-header/`, `summary/`) | v0.2.0a2 |
 | R-11 | released in a3 (fixtures `item_list/`) | v0.2.0a3 |
-| R-12 | verified 2026-12-08 (test `tests/test_theme_02.py`) | — |
+| R-12 | verified in a4 (test `tests/test_theme_02.py`) | v0.2.0a4 |
 | R-13 | released in a1 (fixtures `csrf/`) | v0.2.0a1 |
 | R-14 | contract agreed 2026-12-08 | — |
 

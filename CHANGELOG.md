@@ -3,6 +3,41 @@
 Items refer to `docs/roadmap-0.2.md` (R-n). Fixtures for each item live in
 `contracts/fixtures/<feature>/` and ship in the wheel.
 
+## 0.2.0a4 — 2026-12-08
+
+Holds **R-2**, **R-3**, **R-8**, **R-5** and **R-12** (plus everything in a1 to a3).
+
+### Added
+
+- **R-2 Refreshing image.** New `media_image` widget: `src`, `alt`, `every`, `caption`,
+  `subcaption` (ISO renders as relative time), `href` (new tab), `aspect` ("4:3";
+  reserves the box through width/height attributes). Loads the next frame off-screen
+  and swaps it in once loaded; a failed load keeps the last frame with a "stale"
+  mark; no requests while hidden. Fixtures: `media_image/`.
+- **R-3 Agenda.** New `agenda` widget: events `{start, end?, all_day, title,
+  location?, label?}`, `days`, `clock: 12h | 24h`. Days labelled Today, Tomorrow,
+  then weekday and date; all-day first; events spanning midnight or several dates
+  show on each day (all-day `end` is exclusive). Grouping runs on the server; pass
+  `rx_now` to pin "now". Fixtures: `agenda/`.
+- **R-8 Streaming chat, docked.** `chat` gains `stream_url`, `models`, `model`,
+  `suggestions` (up to 4), `dock: right | left | none`, `collapsible`,
+  `unavailable_message`, `history: browser | none`. The browser POSTs
+  `{message, model, history}` with the CSRF header and reads `delta` / `done` /
+  `error` server-sent events (`contracts/chat-events.json`); a Stop button aborts;
+  503 shows the unavailable message. Text renders through a small DOM-only Markdown
+  subset. Host helpers `sse_event`, `chat_stream_response`; validator
+  `validate_chat_event`. The 0.1 `hx_post` chat is unchanged. Demo `/assistant`.
+  Fixtures: `chat/`, `chat-events/`.
+- **R-5 Tiles.** `display: tiles` on a section: children with a `summary` render as
+  tiles that open the full widget in a drawer. Fixtures: `tiles/`.
+- **R-12** Tests that the `system` theme follows `prefers-color-scheme` and that all
+  0.2 CSS takes colours from theme tokens.
+- New contract types `ratio`; demo page `/new` shows every 0.2 widget.
+
+### Changed
+
+- `chat` now validates strictly; message `status` also accepts `stopped`.
+
 ## 0.2.0a3 — 2026-12-08
 
 Holds **R-4**, **R-11** and **R-9** (plus everything in a1 and a2).
