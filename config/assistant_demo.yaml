@@ -1,0 +1,28 @@
+# R-8: streaming chat docked on the right of a split.
+workspace:
+  layout:
+    - type: split
+      id: assistant-split
+      initial: 60%
+      primary:
+        - widget: item_list
+          title: Things to ask about
+          items:
+            - title: Ask anything; the demo streams a canned answer slowly
+            - title: Put the word "error" in a message to see an error event
+            - title: Put the word "offline" in a message to see the unavailable state
+            - title: Press Stop while it streams
+      secondary:
+        - widget: chat
+          title: Assistant
+          chat_id: assistant
+          stream_url: /demo/chat/stream
+          models:
+            - {id: fast, label: Fast}
+            - {id: deep, label: Deep}
+          model: fast
+          suggestions: ["What can you do?", "Show a list", "Show some code", "Trigger an error"]
+          dock: right
+          collapsible: true
+          unavailable_message: The assistant is offline right now.
+          history: browser

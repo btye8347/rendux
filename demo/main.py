@@ -15,6 +15,8 @@ from fastapi.responses import HTMLResponse, JSONResponse, Response
 from rendux import __version__
 from rendux.core.layout import LayoutConfigError, LayoutRenderer
 from rendux.integration import (
+    chat_stream_response,
+    sse_event,
     add_strict_csp,
     configure_app,
     create_templates,
@@ -103,6 +105,33 @@ def create_app() -> FastAPI:
             view_ctx=_ops_view_ctx(request),
             templates=templates,
         )
+
+    @app.get("/assistant", response_class=HTMLResponse)
+    def assistant(request: Request) -> HTMLResponse:
+        return render_view(request, "assistant", "Assistant", templates=templates)
+
+    @app.post("/demo/chat/stream", dependencies=[Depends(csrf.protect)])
+    async def demo_chat_stream(request: Request):
+        """Streams a canned answer slowly (R-8 demo host endpoint)."""
+        body = await request.json()
+        message = str(body.get("message") or "").strip()
+        model = str(body.get("model") or "")
+        turns = len(body.get("history") or [])
+        if "offline" in message.lower():
+            return JSONResponse({"detail": "unavailable"}, status_code=503)
+        answer = demo_answer(message, model, turns)
+
+        async def events():
+            words = answer.split(" ")
+            for i, word in enumerate(words):
+                if "error" in message.lower() and i == 6:
+                    yield sse_event("error", {"message": "The demo model gave up (error event)."})
+                    return
+                yield sse_event("delta", {"text": word + (" " if i < len(words) - 1 else "")})
+                await asyncio.sleep(0.06)
+            yield sse_event("done", {})
+
+        return chat_stream_response(events())
 
     @app.get("/new", response_class=HTMLResponse)
     def new_widgets(request: Request) -> HTMLResponse:
@@ -317,6 +346,21 @@ def _local(day: int, hour: int, minute: int = 0) -> str:
 
 def _local_date(day: int) -> str:
     return (datetime.now().astimezone() + timedelta(days=day)).date().isoformat()
+
+
+def demo_answer(message: str, model: str, turns: int) -> str:
+    text = message.lower()
+    if "list" in text:
+        body = "Here is a list:\n\n- first item\n- second item with `code`\n- third item\n\nAnd a numbered one:\n\n1. one\n2. two"
+    elif "code" in text:
+        body = "Some code:\n\n```\ndef hello():\n    return \"<b>escaped</b>\"\n```\n\nInline `x = 1` too."
+    else:
+        body = (
+            "This answer streams word by word from the demo endpoint. It is plain text rendered "
+            "safely, with a [relative link](/panels) and an [outside link](https://example.org/). "
+            "Press Stop to cut it short."
+        )
+    return f"Model `{model or 'default'}`, {turns} earlier messages.\n\n{body}"
 
 
 def new_widgets_ctx() -> dict:

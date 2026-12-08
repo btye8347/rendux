@@ -212,6 +212,30 @@ def create_templates(
     return templates
 
 
+# ── chat streaming (R-8) ────────────────────────────────────────────────────
+
+
+def sse_event(event: str, data: dict[str, Any] | None = None) -> str:
+    """One server-sent event in wire form: ``event: <name>\ndata: <json>\n\n``."""
+    payload = json.dumps(data or {}, ensure_ascii=False, separators=(",", ":"))
+    return f"event: {event}\ndata: {payload}\n\n"
+
+
+def chat_stream_response(events: Any, status_code: int = 200) -> Response:
+    """Stream an (async) iterable of ``sse_event`` strings to a ``chat`` widget.
+
+    Adds the headers that keep proxies from buffering the stream.
+    """
+    from fastapi.responses import StreamingResponse
+
+    return StreamingResponse(
+        events,
+        status_code=status_code,
+        media_type="text/event-stream",
+        headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
+    )
+
+
 def configure_app(
     app: FastAPI,
     *,

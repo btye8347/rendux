@@ -247,6 +247,31 @@ inline `<style>`. In your own templates and RDL strings use classes, not `style=
 linter warns on literal HTML that a strict CSP would block. Request cases live in
 `contracts/fixtures/csrf/`.
 
+## 7b. Streaming chat endpoint (0.2, R-8)
+
+Give a `chat` widget `stream_url`; the browser POSTs JSON `{message, model, history}`
+with the CSRF header and reads server-sent events. Contract: `contracts/chat-events.json`;
+fixtures: `contracts/fixtures/chat-events/`.
+
+```python
+from fastapi import Depends, Request
+from rendux.integration import chat_stream_response, csrf, sse_event
+
+@app.post("/chat/stream", dependencies=[Depends(csrf.protect)])
+async def chat_stream(request: Request):
+    body = await request.json()
+
+    async def events():
+        async for piece in my_model(body["message"], body.get("model"), body.get("history", [])):
+            yield sse_event("delta", {"text": piece})
+        yield sse_event("done")
+        # on failure: yield sse_event("error", {"message": "..."})
+
+    return chat_stream_response(events())
+```
+
+Answer `503` to show the widget's `unavailable_message`.
+
 ## 8. Environment
 
 | Variable | Effect |

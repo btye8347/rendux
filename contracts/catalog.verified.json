@@ -206,7 +206,7 @@
     },
     {
       "name": "chat",
-      "description": "Chat panel with scrollable thread and composer; HTMX-ready append via hx_post.",
+      "description": "Chat panel with scrollable thread and composer; HTMX-ready append via hx_post. With stream_url it streams answers over server-sent events (delta, done, error), can dock in a split, collapse, offer models and suggestion chips.",
       "accepts_each": false,
       "interaction": {
         "profile": "static"
@@ -283,6 +283,64 @@
         "disabled": {
           "type": "bool",
           "required": false
+        },
+        "stream_url": {
+          "type": "string",
+          "required": false
+        },
+        "models": {
+          "type": "list",
+          "required": false,
+          "of": {
+            "type": "object",
+            "fields": {
+              "required": {
+                "id": {
+                  "type": "string"
+                },
+                "label": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "model": {
+          "type": "string",
+          "required": false
+        },
+        "suggestions": {
+          "type": "list",
+          "required": false,
+          "of": {
+            "type": "string"
+          },
+          "max_items": 4
+        },
+        "dock": {
+          "type": "enum",
+          "enum": [
+            "right",
+            "left",
+            "none"
+          ],
+          "required": false
+        },
+        "collapsible": {
+          "type": "bool",
+          "required": false
+        },
+        "unavailable_message": {
+          "type": "string",
+          "required": false
+        },
+        "history": {
+          "type": "enum",
+          "enum": [
+            "browser",
+            "none"
+          ],
+          "required": false
         }
       },
       "item_schema": {
@@ -310,7 +368,8 @@
               "complete",
               "streaming",
               "error",
-              "pending"
+              "pending",
+              "stopped"
             ]
           },
           "time": {

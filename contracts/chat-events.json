@@ -1,0 +1,59 @@
+{
+  "description": "Server-sent events a chat stream_url answers with (R-8). Wire form: 'event: <name>\\ndata: <json>\\n\\n'. Unknown names are ignored by the browser.",
+  "content_type": "text/event-stream",
+  "request": {
+    "method": "POST",
+    "content_type": "application/json",
+    "headers": [
+      "X-CSRF-Token",
+      "Accept: text/event-stream"
+    ],
+    "body": {
+      "required": {
+        "message": {
+          "type": "string"
+        },
+        "history": {
+          "type": "list"
+        }
+      },
+      "optional": {
+        "model": {
+          "type": "string"
+        }
+      }
+    },
+    "history_entry": {
+      "required": {
+        "role": {
+          "type": "enum",
+          "enum": [
+            "user",
+            "assistant"
+          ]
+        },
+        "content": {
+          "type": "string"
+        }
+      }
+    },
+    "unavailable_status": 503
+  },
+  "events": {
+    "delta": {
+      "required": {
+        "text": {
+          "type": "string"
+        }
+      }
+    },
+    "done": {},
+    "error": {
+      "required": {
+        "message": {
+          "type": "string"
+        }
+      }
+    }
+  }
+}

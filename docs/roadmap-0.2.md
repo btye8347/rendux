@@ -233,7 +233,7 @@ order, smallest dependency first: R-13, R-1, R-6, R-10, R-7, R-4, R-11, R-9, R-2
 | R-5 | contract agreed 2026-12-08 | — |
 | R-6 | released in a2 (fixtures `grid-sizes/`) | v0.2.0a2 |
 | R-7 | released in a2 (fixtures `page-tabs/`) | v0.2.0a2 |
-| R-8 | contract agreed 2026-12-08 | — |
+| R-8 | built 2026-12-08 (fixtures `chat/`, `chat-events/`) | — |
 | R-9 | released in a3 (fixtures `link_grid/`) | v0.2.0a3 |
 | R-10 | released in a2 (fixtures `shell-header/`, `summary/`) | v0.2.0a2 |
 | R-11 | released in a3 (fixtures `item_list/`) | v0.2.0a3 |

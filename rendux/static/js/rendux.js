@@ -381,6 +381,332 @@
     });
   });
 
+  // ── streaming chat (R-8) ───────────────────────────────────────────────
+  //
+  // <section data-rx-chat-stream="/url" data-rx-history="browser|none">
+  // POSTs {message, model, history} as JSON with the CSRF header and reads
+  // server-sent events: delta {text}, done {}, error {message}. Text is
+  // rendered through RX.markdown (DOM nodes only, never innerHTML).
+
+  function safeHref(url) {
+    url = String(url || '').trim();
+    if (/^https?:\/\//i.test(url)) return { href: url, external: true };
+    if (/^(\/(?!\/)|\.{1,2}\/|#|\?)/.test(url)) return { href: url, external: false };
+    return null;
+  }
+
+  function appendInline(parent, text) {
+    var re = /`([^`]+)`|\[([^\]]+)\]\(([^)\s]+)\)/g;
+    var last = 0, m;
+    while ((m = re.exec(text)) !== null) {
+      if (m.index > last) parent.appendChild(document.createTextNode(text.slice(last, m.index)));
+      if (m[1] !== undefined) {
+        var code = document.createElement('code');
+        code.textContent = m[1];
+        parent.appendChild(code);
+      } else {
+        var link = safeHref(m[3]);
+        if (link) {
+          var a = document.createElement('a');
+          a.textContent = m[2];
+          a.setAttribute('href', link.href);
+          if (link.external) { a.setAttribute('target', '_blank'); a.setAttribute('rel', 'noopener noreferrer'); }
+          parent.appendChild(a);
+        } else {
+          parent.appendChild(document.createTextNode(m[0]));
+        }
+      }
+      last = re.lastIndex;
+    }
+    if (last < text.length) parent.appendChild(document.createTextNode(text.slice(last)));
+  }
+
+  /** Render a small Markdown subset into `el`: paragraphs, lists, code, links. */
+  RX.markdown = function (el, text) {
+    while (el.firstChild) el.removeChild(el.firstChild);
+    var lines = String(text || '').replace(/\r\n?/g, '\n').split('\n');
+    var i = 0;
+    while (i < lines.length) {
+      var line = lines[i];
+      if (/^\s*```/.test(line)) {
+        var buf = [];
+        i++;
+        while (i < lines.length && !/^\s*```/.test(lines[i])) { buf.push(lines[i]); i++; }
+        i++; // closing fence (or end of text while streaming)
+        var pre = document.createElement('pre');
+        var code = document.createElement('code');
+        code.textContent = buf.join('\n');
+        pre.appendChild(code);
+        el.appendChild(pre);
+        continue;
+      }
+      var bullet = /^\s*[-*]\s+(.*)$/, ordered = /^\s*\d+[.)]\s+(.*)$/;
+      if (bullet.test(line) || ordered.test(line)) {
+        var isOl = !bullet.test(line);
+        var pattern = isOl ? ordered : bullet;
+        var list = document.createElement(isOl ? 'ol' : 'ul');
+        while (i < lines.length && pattern.test(lines[i])) {
+          var li = document.createElement('li');
+          appendInline(li, lines[i].match(pattern)[1]);
+          list.appendChild(li);
+          i++;
+        }
+        el.appendChild(list);
+        continue;
+      }
+      if (/^\s*$/.test(line)) { i++; continue; }
+      var p = document.createElement('p');
+      var first = true;
+      while (i < lines.length && !/^\s*$/.test(lines[i]) && !/^\s*```/.test(lines[i]) &&
+             !bullet.test(lines[i]) && !ordered.test(lines[i])) {
+        if (!first) p.appendChild(document.createElement('br'));
+        appendInline(p, lines[i]);
+        first = false;
+        i++;
+      }
+      el.appendChild(p);
+    }
+  };
+
+  function csrfToken() {
+    var meta = document.querySelector('meta[name="rx-csrf-token"]');
+    return meta ? meta.getAttribute('content') || '' : '';
+  }
+
+  function chatKey(prefix, chatId) { return prefix + ':' + location.pathname + ':' + chatId; }
+
+  function chatMessageEl(role, status) {
+    var art = document.createElement('article');
+    art.className = 'chat-message chat-message-' + role + (status && status !== 'complete' ? ' chat-message-' + status : '');
+    art.setAttribute('data-role', role);
+    art.setAttribute('data-status', status || 'complete');
+    var bubble = document.createElement('div');
+    bubble.className = 'chat-bubble';
+    var content = document.createElement('div');
+    content.className = 'chat-content rx-md';
+    bubble.appendChild(content);
+    art.appendChild(bubble);
+    return art;
+  }
+
+  function setMessage(art, msg) {
+    var content = art.querySelector('.chat-content');
+    if (msg.role === 'user') content.textContent = msg.content;
+    else RX.markdown(content, msg.content);
+    var status = msg.status || 'complete';
+    art.className = art.className.replace(/\schat-message-(streaming|error|stopped|pending)\b/g, '');
+    if (status !== 'complete') art.classList.add('chat-message-' + status);
+    art.setAttribute('data-status', status);
+    if (status === 'streaming') {
+      var cur = document.createElement('span');
+      cur.className = 'chat-cursor';
+      cur.setAttribute('aria-hidden', 'true');
+      (content.lastElementChild || content).appendChild(cur);
+    }
+    var note = art.querySelector('.chat-error');
+    if (status === 'error' || status === 'stopped') {
+      if (!note) {
+        note = document.createElement('div');
+        note.className = 'chat-error';
+        art.querySelector('.chat-bubble').appendChild(note);
+      }
+      note.textContent = status === 'stopped' ? 'Stopped.' : (msg.error || 'Message failed.');
+    } else if (note) {
+      note.remove();
+    }
+  }
+
+  function parseSse(block) {
+    var ev = { event: 'message', data: '' };
+    var data = [];
+    block.split('\n').forEach(function (line) {
+      if (line.indexOf('event:') === 0) ev.event = line.slice(6).trim();
+      else if (line.indexOf('data:') === 0) data.push(line.slice(5).replace(/^ /, ''));
+    });
+    ev.data = data.join('\n');
+    return ev;
+  }
+
+  RX.component('[data-rx-chat-stream]', function (root) {
+    var url = root.getAttribute('data-rx-chat-stream');
+    var chatId = root.getAttribute('data-chat-id') || 'chat';
+    var keep = root.getAttribute('data-rx-history') !== 'none';
+    var form = root.querySelector('[data-rx-chat-form]');
+    var thread = root.querySelector('.chat-thread');
+    var textarea = form ? form.querySelector('textarea') : null;
+    var sendBtn = form ? form.querySelector('button[type="submit"]') : null;
+    var stopBtn = root.querySelector('[data-rx-chat-stop]');
+    var unavailable = root.querySelector('[data-rx-chat-unavailable]');
+    var storeKey = chatKey('rx-chat', chatId);
+    var messages = [];
+    var controller = null;
+
+    function load() {
+      if (!keep) return [];
+      try { return JSON.parse(window.sessionStorage.getItem(storeKey) || '[]') || []; }
+      catch (e) { return []; }
+    }
+    function save() {
+      if (!keep) return;
+      try { window.sessionStorage.setItem(storeKey, JSON.stringify(messages)); } catch (e) { /* blocked */ }
+    }
+    function hideEmpty() {
+      var empty = root.querySelector('[data-rx-chat-empty]');
+      if (empty) empty.remove();
+    }
+    function scroll() {
+      if (thread) thread.scrollTo({ top: 1e9, behavior: RX.reducedMotion() ? 'auto' : 'smooth' });
+    }
+    function add(msg) {
+      hideEmpty();
+      var art = chatMessageEl(msg.role, msg.status);
+      setMessage(art, msg);
+      thread.appendChild(art);
+      scroll();
+      return art;
+    }
+    function busy(on) {
+      if (stopBtn) stopBtn.hidden = !on;
+      if (sendBtn) sendBtn.disabled = on;
+      root.toggleAttribute('data-rx-streaming', on);
+    }
+
+    messages = load();
+    if (messages.length) {
+      messages.forEach(function (m) {
+        if (m.status === 'streaming') m.status = 'stopped';
+        add(m);
+      });
+    }
+
+    function send(text) {
+      text = String(text || '').trim();
+      if (!text || controller || !form) return;
+      var modelEl = form.querySelector('[data-rx-chat-model]');
+      var history = keep ? messages.filter(function (m) {
+        return (m.role === 'user' || m.role === 'assistant') && m.content;
+      }).map(function (m) { return { role: m.role, content: m.content }; }) : [];
+      var user = { role: 'user', content: text, status: 'complete' };
+      messages.push(user);
+      add(user);
+      var answer = { role: 'assistant', content: '', status: 'streaming' };
+      messages.push(answer);
+      var art = add(answer);
+      if (textarea) textarea.value = '';
+      busy(true);
+      controller = new AbortController();
+      var finished = false;
+      var pending = false;
+
+      function paint() {
+        if (pending) return;
+        pending = true;
+        window.requestAnimationFrame(function () { pending = false; setMessage(art, answer); scroll(); });
+      }
+      function finish(status, error) {
+        if (finished) return;
+        finished = true;
+        answer.status = status;
+        if (error) answer.error = error;
+        setMessage(art, answer);
+        save();
+      }
+      function handle(ev) {
+        var data = {};
+        try { data = ev.data ? JSON.parse(ev.data) : {}; } catch (e) { return; }
+        if (ev.event === 'delta' && typeof data.text === 'string') {
+          answer.content += data.text;
+          paint();
+        } else if (ev.event === 'done') {
+          finish('complete');
+        } else if (ev.event === 'error') {
+          finish('error', typeof data.message === 'string' ? data.message : 'Message failed.');
+        }
+      }
+
+      fetch(url, {
+        method: 'POST',
+        credentials: 'same-origin',
+        signal: controller.signal,
+        headers: {
+          'Content-Type': 'application/json',
+          'Accept': 'text/event-stream',
+          'X-CSRF-Token': csrfToken(),
+        },
+        body: JSON.stringify({ message: text, model: modelEl ? modelEl.value : '', history: history }),
+      }).then(function (res) {
+        if (res.status === 503 && unavailable) {
+          unavailable.hidden = false;
+          form.hidden = true;
+          finish('error', unavailable.textContent);
+          return;
+        }
+        if (!res.ok || !res.body) { finish('error', 'Request failed (' + res.status + ').'); return; }
+        var reader = res.body.getReader();
+        var decoder = new TextDecoder();
+        var buffer = '';
+        function pump() {
+          return reader.read().then(function (chunk) {
+            if (chunk.done) {
+              if (buffer.trim()) handle(parseSse(buffer.replace(/\r/g, '')));
+              finish(answer.content ? 'complete' : 'error', answer.content ? null : 'No answer.');
+              return;
+            }
+            buffer += decoder.decode(chunk.value, { stream: true }).replace(/\r\n?/g, '\n');
+            var cut;
+            while ((cut = buffer.indexOf('\n\n')) !== -1) {
+              handle(parseSse(buffer.slice(0, cut)));
+              buffer = buffer.slice(cut + 2);
+            }
+            if (finished) { reader.cancel().catch(function () {}); return; }
+            return pump();
+          });
+        }
+        return pump();
+      }).catch(function (err) {
+        if (err && err.name === 'AbortError') finish('stopped');
+        else finish('error', 'Connection lost.');
+      }).then(function () {
+        controller = null;
+        busy(false);
+        if (textarea && !form.hidden) textarea.focus();
+      });
+    }
+
+    if (form) {
+      form.addEventListener('submit', function (e) {
+        e.preventDefault();
+        send(textarea ? textarea.value : '');
+      });
+    }
+    if (stopBtn) stopBtn.addEventListener('click', function () { if (controller) controller.abort(); });
+    root.addEventListener('click', function (e) {
+      var chip = e.target instanceof Element ? e.target.closest('[data-rx-chat-suggest]') : null;
+      if (chip && root.contains(chip)) send(chip.textContent);
+    });
+  });
+
+  // ── collapsible chat (R-8) ─────────────────────────────────────────────
+
+  RX.component('[data-rx-collapsible]', function (root) {
+    var btn = root.querySelector('[data-rx-chat-collapse]');
+    var body = root.querySelector('.chat-body');
+    if (!btn || !body) return;
+    var key = chatKey('rx-chat-collapsed', root.getAttribute('data-chat-id') || root.id || 'chat');
+    function apply(collapsed) {
+      body.hidden = collapsed;
+      root.classList.toggle('is-collapsed', collapsed);
+      btn.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
+      btn.textContent = collapsed ? 'Show' : 'Hide';
+    }
+    apply(RX.storage.get(key, '0') === '1');
+    btn.addEventListener('click', function () {
+      var collapsed = !root.classList.contains('is-collapsed');
+      RX.storage.set(key, collapsed ? '1' : '0');
+      apply(collapsed);
+    });
+  });
+
   // ── time formatting (ISO 8601 with offset → browser time zone) ─────────
   //
   // <time datetime="ISO" data-rx-time="age|ago|clock|date|day|datetime"

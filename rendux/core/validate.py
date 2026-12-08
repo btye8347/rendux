@@ -319,3 +319,21 @@ def list_fixture_features() -> list[str]:
     if not root.is_dir():
         return []
     return sorted(p.name for p in root.iterdir() if p.is_dir())
+
+
+# ── chat stream events (R-8) ─────────────────────────────────────────────────
+
+
+def load_chat_events_contract() -> dict[str, Any]:
+    return json.loads((contracts_dir() / "chat-events.json").read_text(encoding="utf-8"))
+
+
+def validate_chat_event(obj: Any) -> list[str]:
+    """Validate one chat stream event given as ``{"event": name, "data": {...}}``."""
+    if not isinstance(obj, dict):
+        return ["chat event: expected an object"]
+    events = load_chat_events_contract()["events"]
+    name = obj.get("event")
+    if name not in events:
+        return [f"chat event: unknown event {name!r} (expected one of {sorted(events)})"]
+    return _check_fields(events[name], obj.get("data"), f"chat event {name}")
