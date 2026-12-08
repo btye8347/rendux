@@ -20,11 +20,13 @@ def test_ops_layout_has_poll_attributes():
     response = client.get("/ops")
     assert response.status_code == 200
     html = response.text
+    # 0.2 (R-1): async panels replace the hard-coded hx-get default path.
     assert 'id="ops-kpis"' in html
-    assert 'hx-get="/partials/ops/ops-kpis"' in html
-    assert 'hx-trigger="load, every 15s"' in html
+    assert 'data-rx-load="/partials/ops/ops-kpis"' in html
+    assert 'data-rx-every="15000"' in html
     assert 'id="ops-timeline"' in html
-    assert 'hx-get="/partials/ops/ops-timeline"' in html
+    assert 'data-rx-load="/partials/ops/ops-timeline"' in html
+    assert "/partials/ops/" not in html.replace('data-rx-load="/partials/ops/', "")
 
 
 def test_ops_kpis_partial_returns_stat_cards():

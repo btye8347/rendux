@@ -326,6 +326,285 @@
     });
   });
 
+  // ── time formatting (ISO 8601 with offset → browser time zone) ─────────
+  //
+  // <time datetime="ISO" data-rx-time="age|ago|clock|date|day|datetime"
+  //       [data-rx-clock="12h|24h"] [data-rx-tz="Area/City"]>fallback</time>
+
+  var MIN = 60000, HOUR = 3600000, DAY = 86400000;
+
+  RX.time = {
+    parse: function (iso) {
+      if (!iso) return null;
+      var d = new Date(iso);
+      return isNaN(d.getTime()) ? null : d;
+    },
+    /** Compact age: "now", "5 min", "3 h", "2 d". */
+    age: function (iso, now) {
+      var d = RX.time.parse(iso);
+      if (!d) return '';
+      var ms = Math.max(0, (now || Date.now()) - d.getTime());
+      if (ms < MIN) return 'now';
+      if (ms < HOUR) return Math.floor(ms / MIN) + ' min';
+      if (ms < DAY) return Math.floor(ms / HOUR) + ' h';
+      return Math.floor(ms / DAY) + ' d';
+    },
+    /** "just now", "5 min ago", "3 h ago", "2 d ago". */
+    ago: function (iso, now) {
+      var a = RX.time.age(iso, now);
+      if (!a) return '';
+      return a === 'now' ? 'just now' : a + ' ago';
+    },
+    clock: function (d, mode, tz) {
+      var opts = { hour: 'numeric', minute: '2-digit', hour12: mode !== '24h' };
+      if (mode === '24h') opts.hour = '2-digit';
+      if (tz) opts.timeZone = tz;
+      try { return d.toLocaleTimeString(undefined, opts); } catch (e) { delete opts.timeZone; return d.toLocaleTimeString(undefined, opts); }
+    },
+    date: function (d, tz, style) {
+      var opts = style === 'long'
+        ? { weekday: 'long', month: 'long', day: 'numeric' }
+        : { weekday: 'short', month: 'short', day: 'numeric' };
+      if (tz) opts.timeZone = tz;
+      try { return d.toLocaleDateString(undefined, opts); } catch (e) { delete opts.timeZone; return d.toLocaleDateString(undefined, opts); }
+    },
+    render: function (el, now) {
+      var kind = el.getAttribute('data-rx-time');
+      var iso = el.getAttribute('datetime');
+      var tz = el.getAttribute('data-rx-tz') || undefined;
+      var d = RX.time.parse(iso);
+      if (!d && kind !== 'now') return;
+      var text = '';
+      if (kind === 'age') text = RX.time.age(iso, now);
+      else if (kind === 'ago') text = RX.time.ago(iso, now);
+      else if (kind === 'clock') text = RX.time.clock(d, el.getAttribute('data-rx-clock') || '12h', tz);
+      else if (kind === 'date') text = RX.time.date(d, tz, el.getAttribute('data-rx-date-style'));
+      else if (kind === 'datetime') text = RX.time.date(d, tz) + ', ' + RX.time.clock(d, el.getAttribute('data-rx-clock') || '12h', tz);
+      if (!text) return;
+      var prefix = el.getAttribute('data-rx-prefix') || '';
+      el.textContent = prefix + text;
+      if (kind === 'age' || kind === 'ago') {
+        el.title = RX.time.date(d, tz) + ', ' + RX.time.clock(d, '12h', tz);
+      }
+    }
+  };
+
+  RX.component('time[data-rx-time]', function (el) { RX.time.render(el); });
+  setInterval(function () {
+    var now = Date.now();
+    document.querySelectorAll('time[data-rx-time]').forEach(function (el) { RX.time.render(el, now); });
+  }, 30000);
+
+  // ── async panels (R-1) ─────────────────────────────────────────────────
+  //
+  // <div data-rx-panel data-rx-load="/route" data-rx-every="30000"
+  //      data-rx-pause-hidden="true" data-rx-stale-after="3">
+  //   <div data-rx-panel-status></div><div data-rx-panel-body>…</div>
+  // </div>
+  //
+  // The host answers HTML (state ok) or an envelope that RendUX rendered on
+  // the server and labelled with X-RendUX-State / X-RendUX-Updated-At.
+
+  var PANEL_TIMEOUT_MS = 20000;
+
+  function panelSource(panel) {
+    var h = panel.querySelector('.section-label');
+    return panel.getAttribute('data-rx-source') || (h ? h.textContent.trim() : '') || panel.id || 'this panel';
+  }
+
+  function errorAlert(source, message) {
+    var wrap = document.createElement('div');
+    wrap.className = 'rx-panel-error-alert';
+    var a = document.createElement('div');
+    a.className = 'alert alert-error';
+    a.setAttribute('role', 'alert');
+    var icon = document.createElement('span');
+    icon.className = 'alert-icon';
+    icon.setAttribute('aria-hidden', 'true');
+    icon.textContent = '✕';
+    var body = document.createElement('div');
+    body.className = 'alert-body';
+    var t = document.createElement('p');
+    t.className = 'alert-title';
+    t.textContent = "Can't reach " + source;
+    var m = document.createElement('p');
+    m.className = 'alert-message';
+    m.textContent = message;
+    body.appendChild(t); body.appendChild(m);
+    a.appendChild(icon); a.appendChild(body);
+    wrap.appendChild(a);
+    return wrap;
+  }
+
+  function ageLabel(iso) {
+    var p = document.createElement('p');
+    p.className = 'rx-panel-age';
+    var t = document.createElement('time');
+    t.setAttribute('datetime', iso);
+    t.setAttribute('data-rx-time', 'ago');
+    t.setAttribute('data-rx-prefix', 'Updated ');
+    t.textContent = 'Updated earlier';
+    p.appendChild(t);
+    RX.time.render(t);
+    return p;
+  }
+
+  function panelHidden(panel) {
+    return !!panel.closest('[hidden], [inert]');
+  }
+
+  function Panel(el) {
+    this.el = el;
+    this.url = el.getAttribute('data-rx-load');
+    this.every = parseInt(el.getAttribute('data-rx-every'), 10) || 0;
+    this.pauseHidden = el.getAttribute('data-rx-pause-hidden') !== 'false';
+    this.staleAfter = parseInt(el.getAttribute('data-rx-stale-after'), 10) || 0;
+    this.status = el.querySelector('[data-rx-panel-status]');
+    this.body = el.querySelector('[data-rx-panel-body]');
+    this.failures = 0;
+    this.lastGood = null;
+    this.hasGood = !el.hasAttribute('aria-busy');
+    this.pending = false;
+    this.inflight = false;
+    this.timer = null;
+    this.requests = 0;
+  }
+
+  Panel.prototype.active = function () {
+    if (panelHidden(this.el)) return false;
+    if (this.pauseHidden && document.visibilityState === 'hidden') return false;
+    return true;
+  };
+
+  Panel.prototype.schedule = function () {
+    var self = this;
+    clearTimeout(this.timer);
+    if (!this.every) return;
+    this.timer = setTimeout(function () { self.tick(); }, this.every);
+  };
+
+  Panel.prototype.tick = function () {
+    if (!document.documentElement.contains(this.el)) { this.stop(); return; }
+    if (!this.active()) { this.pending = true; return; }
+    this.load();
+  };
+
+  Panel.prototype.stop = function () {
+    clearTimeout(this.timer);
+    this.timer = null;
+    if (this.controller) this.controller.abort();
+    var i = panels.indexOf(this);
+    if (i !== -1) panels.splice(i, 1);
+  };
+
+  Panel.prototype.wake = function () {
+    if (this.pending && this.active()) { this.pending = false; this.load(); }
+  };
+
+  Panel.prototype.load = function () {
+    var self = this;
+    if (this.inflight || !this.url) return;
+    this.inflight = true;
+    this.pending = false;
+    this.requests += 1;
+    this.el.setAttribute('data-rx-requests', String(this.requests));
+    var controller = window.AbortController ? new AbortController() : null;
+    this.controller = controller;
+    var timeout = setTimeout(function () { if (controller) controller.abort(); }, PANEL_TIMEOUT_MS);
+    var headers = { 'X-RendUX-Panel': this.el.id || '', 'Accept': 'text/html, application/json' };
+    fetch(this.url, { headers: headers, credentials: 'same-origin', signal: controller ? controller.signal : undefined })
+      .then(function (resp) {
+        return resp.text().then(function (text) {
+          var state = resp.headers.get('X-RendUX-State');
+          if (!state) state = resp.ok ? 'ok' : 'http-error';
+          self.apply(state, text, resp.headers.get('X-RendUX-Updated-At'), resp.status);
+        });
+      })
+      .catch(function () { self.apply('network-error', '', null, 0); })
+      .then(function () {
+        clearTimeout(timeout);
+        self.inflight = false;
+        self.controller = null;
+        self.schedule();
+      });
+  };
+
+  Panel.prototype.setBody = function (html) {
+    this.body.innerHTML = html;
+    if (window.htmx && window.htmx.process) window.htmx.process(this.body);
+    initIn(this.body);
+  };
+
+  Panel.prototype.apply = function (state, html, updatedAt, httpStatus) {
+    var el = this.el;
+    el.removeAttribute('aria-busy');
+    this.status.textContent = '';
+    if (state === 'ok' || state === 'empty') {
+      this.setBody(html);
+      this.body.classList.remove('rx-panel-dim');
+      this.failures = 0;
+      this.hasGood = true;
+      this.lastGood = updatedAt || new Date().toISOString();
+      el.setAttribute('data-rx-state', state);
+      return;
+    }
+    if (state === 'stale') {
+      if (html && html.trim()) { this.setBody(html); this.hasGood = true; }
+      this.body.classList.remove('rx-panel-dim');
+      this.lastGood = updatedAt || this.lastGood;
+      if (this.lastGood) this.status.appendChild(ageLabel(this.lastGood));
+      el.setAttribute('data-rx-state', 'stale');
+      return;
+    }
+    // error: rendered envelope (state=error), HTTP error or network failure
+    this.failures += 1;
+    if (state === 'error' && html && html.trim()) {
+      this.status.innerHTML = html;
+      var fb = this.status.querySelector('[data-rx-source-fallback] .alert-title');
+      if (fb) fb.textContent = "Can't reach " + panelSource(el);
+    } else {
+      var msg = state === 'network-error' ? 'No answer from the server.' : 'The server answered ' + httpStatus + '.';
+      this.status.appendChild(errorAlert(panelSource(el), msg));
+    }
+    if (this.hasGood) {
+      this.body.classList.add('rx-panel-dim');
+    } else {
+      this.body.textContent = '';
+    }
+    if (this.staleAfter && this.failures >= this.staleAfter && this.lastGood) {
+      this.status.appendChild(ageLabel(this.lastGood));
+      el.setAttribute('data-rx-state', 'stale');
+    } else {
+      el.setAttribute('data-rx-state', 'error');
+    }
+  };
+
+  var panels = [];
+  RX.panels = {
+    all: function () { return panels; },
+    /** Refresh panels inside root that missed a tick while hidden. */
+    wake: function (root) {
+      panels.forEach(function (p) {
+        if (!root || root.contains(p.el)) p.wake();
+      });
+    },
+    refresh: function (id) {
+      panels.forEach(function (p) { if (p.el.id === id) p.load(); });
+    }
+  };
+
+  RX.component('[data-rx-panel]', function (el) {
+    if (!el.querySelector('[data-rx-panel-body]')) return;
+    var p = new Panel(el);
+    panels.push(p);
+    el.rxPanel = p;
+    if (p.active()) p.load(); else p.pending = true;
+  });
+
+  document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState === 'visible') RX.panels.wake();
+  });
+
   // ── HTMX: CSRF header + init after swap ────────────────────────────────
 
   document.addEventListener('htmx:configRequest', function (e) {

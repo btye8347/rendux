@@ -1,10 +1,12 @@
 from __future__ import annotations
 
+import asyncio
 import hashlib
 import hmac
+import itertools
 import secrets
 import uuid
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 from fastapi import Depends, FastAPI, Request
@@ -100,6 +102,68 @@ def create_app() -> FastAPI:
             "Operations",
             view_ctx=_ops_view_ctx(request),
             templates=templates,
+        )
+
+    @app.get("/panels", response_class=HTMLResponse)
+    def panels(request: Request) -> HTMLResponse:
+        return render_view(request, "panels", "Panels", templates=templates)
+
+    _fast_count = itertools.count(1)
+
+    @app.get("/demo/panels/fast", response_class=HTMLResponse)
+    def panel_fast() -> HTMLResponse:
+        # Plain HTML answer, as in 0.1.
+        n = next(_fast_count)
+        now = datetime.now(timezone.utc).isoformat(timespec="seconds")
+        return HTMLResponse(
+            f'<p class="rx-text-sm">Answer #{n} at '
+            f'<time datetime="{now}" data-rx-time="clock">{now}</time>.</p>'
+        )
+
+    @app.get("/demo/panels/slow")
+    async def panel_slow() -> dict:
+        await asyncio.sleep(3)
+        return {
+            "state": "ok",
+            "widget": "status_grid",
+            "props": {
+                "title": "Checks",
+                "items": [
+                    {"label": "Alpha", "status": "ok", "detail": "12 ms"},
+                    {"label": "Beta", "status": "warn", "detail": "slow"},
+                ],
+            },
+            "updated_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        }
+
+    @app.get("/demo/panels/fail")
+    def panel_fail() -> JSONResponse:
+        return JSONResponse(
+            {"state": "error", "source": "Demo feed", "message": "Timed out after 5 s."},
+            status_code=502,
+        )
+
+    @app.get("/demo/panels/empty")
+    def panel_empty() -> dict:
+        return {"state": "empty", "message": "Nothing scheduled today."}
+
+    @app.get("/demo/panels/stale")
+    def panel_stale() -> dict:
+        then = datetime.now(timezone.utc) - timedelta(minutes=42)
+        return {
+            "state": "stale",
+            "widget": "item_list",
+            "props": {"items": [{"title": "Last known entry", "meta": "cached"}]},
+            "updated_at": then.isoformat(timespec="seconds"),
+        }
+
+    @app.get("/demo/panels/once", response_class=HTMLResponse)
+    def panel_once(request: Request) -> HTMLResponse:
+        renderer: LayoutRenderer = request.app.state.services.get("layout_renderer")
+        ctx = dict(templates.env.globals)
+        return HTMLResponse(
+            renderer.render_widget("stat_card", {"label": "Loaded once", "value": "1", "status": "ok"}, ctx)
+            + renderer.render_widget("stat_card", {"label": "No polling", "value": "0"}, ctx)
         )
 
     @app.get("/about", response_class=HTMLResponse)

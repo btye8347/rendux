@@ -13,7 +13,16 @@ from fastapi.responses import HTMLResponse, Response
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
+import json
+import logging
+
 from rendux.core.layout import LayoutRenderer
+from rendux.core.panels import (
+    PANEL_HEADER,
+    EnvelopeError,
+    error_fragment,
+    render_envelope,
+)
 from rendux.core.registries import register_core_services
 from rendux.core.themes import ThemeService
 from rendux.paths import static_dir, templates_dir
@@ -96,6 +105,88 @@ class Csrf:
 csrf = Csrf()
 
 
+# ── async panels (R-1) ───────────────────────────────────────────────────────
+
+_log = logging.getLogger("rendux.panels")
+
+
+def panel_response(
+    request: Request,
+    envelope: dict[str, Any],
+    *,
+    ctx: dict[str, Any] | None = None,
+) -> HTMLResponse:
+    """Render a panel envelope (``contracts/envelope.json``) as the panel's HTML."""
+    renderer: LayoutRenderer = request.app.state.services.get("layout_renderer")
+    base = dict(request.app.state.templates.env.globals)
+    try:
+        rendered = render_envelope(renderer, envelope, {**base, **(ctx or {})})
+    except EnvelopeError as exc:
+        _log.warning("invalid panel envelope from %s: %s", request.url.path, exc)
+        rendered = error_fragment(renderer, "", "The panel answer was not valid.")
+    return HTMLResponse(rendered.html, headers=rendered.headers)
+
+
+class PanelEnvelopeMiddleware:
+    """Turn JSON envelopes into rendered HTML for async panel requests.
+
+    Only requests that carry ``X-RendUX-Panel`` (sent by ``rendux.js``) and
+    get an ``application/json`` answer are touched; everything else streams
+    through unchanged, so a host route can simply return the envelope dict.
+    """
+
+    def __init__(self, app: Any) -> None:
+        self.app = app
+
+    async def __call__(self, scope: dict[str, Any], receive: Any, send: Any) -> None:
+        if scope.get("type") != "http" or not any(
+            k.lower() == PANEL_HEADER.lower().encode() for k, _ in scope.get("headers", [])
+        ):
+            await self.app(scope, receive, send)
+            return
+
+        start: dict[str, Any] = {}
+        chunks: list[bytes] = []
+        passthrough = False
+
+        async def capture(message: dict[str, Any]) -> None:
+            nonlocal passthrough
+            if message["type"] == "http.response.start":
+                headers = {k.lower(): v for k, v in message.get("headers", [])}
+                ctype = headers.get(b"content-type", b"").decode("latin-1")
+                if not ctype.startswith("application/json"):
+                    passthrough = True
+                    await send(message)
+                    return
+                start.update(message)
+                return
+            if passthrough:
+                await send(message)
+                return
+            chunks.append(message.get("body", b""))
+            if message.get("more_body"):
+                return
+            await send_rendered(b"".join(chunks))
+
+        async def send_rendered(body: bytes) -> None:
+            from starlette.requests import Request as _Request
+
+            request = _Request(scope)
+            try:
+                envelope = json.loads(body or b"null")
+            except ValueError:
+                envelope = None
+            if not isinstance(envelope, dict) or "state" not in envelope:
+                # Not an envelope: pass the JSON through untouched.
+                await send(start)
+                await send({"type": "http.response.body", "body": body})
+                return
+            response = panel_response(request, envelope)
+            await response(scope, receive, send)
+
+        await self.app(scope, receive, capture)
+
+
 def create_templates(
     *extra_dirs: Path | str,
 ) -> Jinja2Templates:
@@ -115,6 +206,7 @@ def configure_app(
     mount_static_at: str | None = "/static",
     include_views_api: bool = True,
     csrf_token: TokenProvider | None = None,
+    panel_envelopes: bool = True,
 ) -> Jinja2Templates:
     """Wire RendUX services onto a FastAPI app.
 
@@ -135,6 +227,8 @@ def configure_app(
     csrf_token:
         Optional ``callable(request) -> str`` returning the session's CSRF
         token. RendUX renders it in a meta tag and sends it on POSTs (R-13).
+    panel_envelopes:
+        Render JSON envelopes answered to async panel requests (R-1).
     """
     if templates is None:
         templates = create_templates(*(extra_template_dirs or []))
@@ -181,6 +275,10 @@ def configure_app(
 
     if mount_static_at:
         app.mount(mount_static_at, StaticFiles(directory=static_dir()), name="static")
+
+    if panel_envelopes and not getattr(app.state, "rendux_panel_mw", False):
+        app.add_middleware(PanelEnvelopeMiddleware)
+        app.state.rendux_panel_mw = True
 
     if include_views_api:
         app.include_router(views_router)

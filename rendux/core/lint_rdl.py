@@ -9,6 +9,7 @@ from typing import Any, Literal
 
 import yaml
 
+from rendux.core.layout import parse_duration_ms
 from rendux.core.contracts import (
     CONTRACTS_ROOT,
     load_grammar,
@@ -66,12 +67,46 @@ class RdlLinter:
               path=f"views.{view_id}.workspace.layout",
               static_data=static_data,
           )
+          self._lint_unique_ids(
+              layout if isinstance(layout, list) else [layout],
+              f"views.{view_id}.workspace.layout",
+          )
       return self.issues
+
+  def _lint_unique_ids(self, nodes: list[Any], path: str) -> None:
+      seen: dict[str, str] = {}
+
+      def walk(items: Any, where: str) -> None:
+          if not isinstance(items, list):
+              return
+          for i, node in enumerate(items):
+              if not isinstance(node, dict):
+                  continue
+              here = f"{where}[{i}]"
+              if "type" in node and node.get("id") is not None:
+                  nid = str(node["id"])
+                  if nid in seen:
+                      self._add("error", f"{here}.id", f"duplicate container id {nid!r} (also at {seen[nid]})")
+                  else:
+                      seen[nid] = here
+              for key in ("children", "primary", "secondary", "sections"):
+                  walk(node.get(key), f"{here}.{key}")
+
+      walk(nodes, path)
 
   def lint_views_file(self, path: Path) -> list[LintIssue]:
       data = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
       if not isinstance(data, dict):
-          return [LintIssue("error", str(path), "root must be a mapping")]
+          self.issues = [LintIssue("error", str(path), "root must be a mapping")]
+          return self.issues
+      # Follow include: fragments so every RDL page is linted (0.2).
+      from rendux.views.service import ViewConfigError, _resolve_view_includes
+
+      try:
+          _resolve_view_includes(data, path.parent)
+      except ViewConfigError as exc:
+          self.issues = [LintIssue("error", str(path), str(exc))]
+          return self.issues
       return self.lint_views_config(data)
 
   def has_errors(self) -> bool:
@@ -361,6 +396,8 @@ class RdlLinter:
       if space is not None and space not in self.grammar.get("space_values", self.grammar.get("gap_values", [])):
           self._add("error", f"{path}.space", f"invalid space {space!r}")
 
+      self._lint_async(node, path)
+
       if ctype == "split":
           for slot in ("primary", "secondary"):
               children = node.get(slot, [])
@@ -378,6 +415,46 @@ class RdlLinter:
               static_data=static_data,
               in_each=in_each,
           )
+
+  def _lint_async(self, node: dict[str, Any], path: str) -> None:
+      """R-1: async panel keys on containers."""
+      for old, new in self.grammar.get("deprecated_container_keys", {}).items():
+          if old in node:
+              self._add(
+                  "warning",
+                  f"{path}.{old}",
+                  f"{old!r} is deprecated (removed in 0.3) — use {new!r}",
+              )
+      load = node.get("load", node.get("poll_url"))
+      every = node.get("every", node.get("poll"))
+      if isinstance(every, dict):
+          every = every.get("every")
+      async_keys = ("load", "every", "pause_hidden", "stale_after", "poll", "poll_url")
+      if not any(k in node for k in async_keys):
+          return
+      if node.get("type") == "split":
+          self._add("error", path, "split panes cannot load asynchronously")
+          return
+      if not load:
+          self._add(
+              "error",
+              path,
+              "async panel needs 'load' (there is no built-in default path)",
+          )
+      elif not isinstance(load, str):
+          self._add("error", f"{path}.load", "load must be a route string")
+      if not node.get("id"):
+          self._add("error", path, "async panel needs an 'id'")
+      if every is not None and parse_duration_ms(every) is None:
+          self._add("error", f"{path}.every", f"invalid every {every!r} (use 500ms, 30s, 2m, 1h)")
+      pause = node.get("pause_hidden")
+      if pause is not None and not isinstance(pause, bool):
+          self._add("error", f"{path}.pause_hidden", "pause_hidden must be true or false")
+      stale = node.get("stale_after")
+      if stale is not None and (isinstance(stale, bool) or not isinstance(stale, int) or stale < 1):
+          self._add("error", f"{path}.stale_after", "stale_after must be an integer >= 1")
+      if stale is not None and every is None:
+          self._add("warning", f"{path}.stale_after", "stale_after has no effect without every")
 
   def _lint_ctx_ref(
       self,

@@ -318,26 +318,93 @@ class LayoutRenderer:
 
     # ── containers ───────────────────────────────────────────────────────────
 
-    def _poll_attrs(self, node: dict[str, Any]) -> str:
-        """HTMX poll attributes when a container declares ``id`` + ``poll``."""
-        node_id = node.get("id")
-        poll = node.get("poll")
-        if not node_id or poll is None:
+    # ── async panels (R-1) ───────────────────────────────────────────────────
+
+    def panel_spec(self, node: dict[str, Any]) -> dict[str, Any] | None:
+        """Resolved async-panel settings for a container, or ``None``.
+
+        ``poll`` / ``poll_url`` are accepted as aliases of ``every`` / ``load``
+        for one minor version. There is no built-in default path.
+        """
+        load = node.get("load", node.get("poll_url"))
+        every = node.get("every", node.get("poll"))
+        if isinstance(every, dict):  # legacy poll: {every: 15s}
+            every = every.get("every")
+        if load is None and every is None:
+            return None
+        problems: list[str] = []
+        if not load or not isinstance(load, str):
+            problems.append("needs 'load' (there is no built-in default path)")
+        if not node.get("id"):
+            problems.append("needs an 'id'")
+        every_ms = None
+        if every is not None:
+            every_ms = parse_duration_ms(every)
+            if every_ms is None:
+                problems.append(f"invalid every {every!r}")
+        pause_hidden = node.get("pause_hidden", True)
+        if not isinstance(pause_hidden, bool):
+            problems.append(f"pause_hidden must be true or false, not {pause_hidden!r}")
+            pause_hidden = True
+        stale_after = node.get("stale_after")
+        if stale_after is not None and (
+            isinstance(stale_after, bool) or not isinstance(stale_after, int) or stale_after < 1
+        ):
+            problems.append(f"stale_after must be an integer >= 1, not {stale_after!r}")
+            stale_after = None
+        if problems:
+            if self._strict:
+                raise LayoutConfigError(
+                    f"Async panel {node.get('id')!r}: " + "; ".join(problems)
+                )
+            if not load or not node.get("id"):
+                return None
+        return {
+            "id": str(node["id"]),
+            "load": str(load),
+            "every_ms": every_ms,
+            "pause_hidden": pause_hidden,
+            "stale_after": stale_after,
+        }
+
+    @staticmethod
+    def _panel_attrs(spec: dict[str, Any] | None, *, busy: bool) -> str:
+        if spec is None:
             return ""
-        url = node.get("poll_url") or f"/partials/ops/{node_id}"
-        interval = poll
-        if isinstance(poll, dict):
-            interval = poll.get("every", "15s")
-        elif isinstance(poll, int):
-            interval = f"{poll}s"
-        # `load` so first paint does not wait a full poll interval for live data.
         parts = [
-            f'id="{escape(str(node_id))}"',
-            f'hx-get="{escape(str(url))}"',
-            f'hx-trigger="load, every {escape(str(interval))}"',
-            'hx-swap="innerHTML"',
+            "data-rx-panel",
+            f'data-rx-load="{escape(spec["load"])}"',
+            f'data-rx-pause-hidden="{"true" if spec["pause_hidden"] else "false"}"',
         ]
+        if spec["every_ms"] is not None:
+            parts.append(f'data-rx-every="{int(spec["every_ms"])}"')
+        if spec["stale_after"] is not None:
+            parts.append(f'data-rx-stale-after="{int(spec["stale_after"])}"')
+        if busy:
+            parts.append('aria-busy="true"')
         return " " + " ".join(parts)
+
+    @staticmethod
+    def _panel_skeleton() -> str:
+        return (
+            '<div class="rx-panel-skeleton widget-skeleton" aria-hidden="true">'
+            '<div class="skeleton-line"></div><div class="skeleton-line"></div>'
+            '<div class="skeleton-line skeleton-line-short"></div></div>'
+        )
+
+    def _panel_body(self, node: dict[str, Any], spec: dict[str, Any] | None, inner: str) -> str:
+        if spec is not None and not node.get("children"):
+            return self._panel_skeleton()
+        return inner
+
+    @staticmethod
+    def _id_attr(node: dict[str, Any]) -> str:
+        node_id = node.get("id")
+        return f' id="{escape(str(node_id))}"' if node_id else ""
+
+    def render_widget(self, widget: str, props: dict[str, Any], ctx: dict[str, Any]) -> str:
+        """Render one widget from already-resolved props (envelopes, slots)."""
+        return self._render_template(widget, ctx, dict(props))
 
     def _spacing_classes(self, node: dict[str, Any], *, kind: str) -> str:
         """Build ``rx-gap-*`` / ``rx-space-*`` classes from container props."""
@@ -371,6 +438,7 @@ class LayoutRenderer:
         if t == "split":
             return self._split(node, ctx, depth)
 
+        spec = self.panel_spec(node)
         inner = self.render(node.get("children", []), ctx, _depth=depth + 1)
         spacing = self._spacing_classes(node, kind=t)
 
@@ -380,23 +448,45 @@ class LayoutRenderer:
                 raise LayoutConfigError(f"Invalid grid columns: {raw_cols!r}")
             cols = raw_cols if raw_cols in _VALID_COLUMNS else "auto"
             css = f"layout-grid-{cols}{spacing}"
-            return f'<div class="{css}"{self._poll_attrs(node)}>{inner}</div>'
+        else:  # stack / row
+            css = f"layout-{t}{spacing}"
 
-        # stack / row
-        css = f"layout-{t}{spacing}"
-        return f'<div class="{css}"{self._poll_attrs(node)}>{inner}</div>'
+        if spec is None:
+            return f'<div class="{css}"{self._id_attr(node)}>{inner}</div>'
+
+        body = self._panel_body(node, spec, inner)
+        busy = not node.get("children")
+        return (
+            f'<div class="rx-panel"{self._id_attr(node)}{self._panel_attrs(spec, busy=busy)}>'
+            '<div class="rx-panel-status" data-rx-panel-status></div>'
+            f'<div class="{css} rx-panel-content" data-rx-panel-body>{body}</div>'
+            "</div>"
+        )
 
     def _section(self, node: dict, ctx: dict[str, Any], depth: int) -> str:
         heading = escape(str(node.get("heading", "")))
         desc = escape(str(node.get("description", "")))
+        spec = self.panel_spec(node)
         inner = self.render(node.get("children", []), ctx, _depth=depth + 1)
         spacing = self._spacing_classes(node, kind="section")
-        parts = [f'<div class="component-section{spacing}"{self._poll_attrs(node)}>']
+        panel_cls = " rx-panel" if spec else ""
+        busy = spec is not None and not node.get("children")
+        parts = [
+            f'<div class="component-section{panel_cls}{spacing}"{self._id_attr(node)}'
+            f'{self._panel_attrs(spec, busy=busy)}>'
+        ]
         if heading:
             parts.append(f'<h2 class="section-label">{heading}</h2>')
         if desc:
             parts.append(f'<p class="section-desc">{desc}</p>')
-        parts.append(inner)
+        if spec is None:
+            parts.append(inner)
+        else:
+            parts.append('<div class="rx-panel-status" data-rx-panel-status></div>')
+            parts.append(
+                '<div class="rx-panel-body rx-panel-content" data-rx-panel-body>'
+                f"{self._panel_body(node, spec, inner)}</div>"
+            )
         parts.append("</div>")
         return "\n".join(parts)
 
@@ -510,6 +600,26 @@ class LayoutRenderer:
 
 
 # ── helpers ───────────────────────────────────────────────────────────────────
+
+_DURATION_RE = re.compile(r"^\s*(\d+)\s*(ms|s|m|h)?\s*$")
+_DURATION_MS = {"ms": 1, "s": 1000, "m": 60_000, "h": 3_600_000, None: 1000}
+
+
+def parse_duration_ms(value: Any) -> int | None:
+    """``30s`` / ``500ms`` / ``2m`` / ``1h`` / bare seconds → milliseconds (> 0)."""
+    if isinstance(value, bool):
+        return None
+    if isinstance(value, (int, float)):
+        ms = int(value * 1000)
+        return ms if ms > 0 else None
+    if not isinstance(value, str):
+        return None
+    m = _DURATION_RE.match(value)
+    if not m:
+        return None
+    ms = int(m.group(1)) * _DURATION_MS[m.group(2)]
+    return ms if ms > 0 else None
+
 
 def _deep_get(obj: Any, keys: list[str]) -> Any:
     for k in keys:

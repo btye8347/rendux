@@ -1,0 +1,48 @@
+# R-1 demo: independent async panels. One route is slow, one fails, one is
+# empty, one goes stale; the others render on time.
+data:
+  intro: "Each panel loads on its own. Hide the tab: polling stops; return: one refresh."
+workspace:
+  layout:
+    - widget: alert
+      variant: info
+      title: Async panels (R-1)
+      message: "$ctx.intro"
+    - type: grid
+      columns: 2
+      gap: md
+      children:
+        - type: section
+          id: panel-fast
+          heading: Fast (HTML)
+          load: /demo/panels/fast
+          every: 5s
+        - type: section
+          id: panel-slow
+          heading: Slow (3 s, envelope)
+          load: /demo/panels/slow
+          every: 20s
+        - type: section
+          id: panel-fail
+          heading: Failing
+          load: /demo/panels/fail
+          every: 10s
+          stale_after: 2
+          children:
+            - widget: stat_card
+              label: Last known
+              value: "42"
+              status: ok
+        - type: section
+          id: panel-empty
+          heading: Empty
+          load: /demo/panels/empty
+        - type: section
+          id: panel-stale
+          heading: Stale (host says so)
+          load: /demo/panels/stale
+          every: 30s
+        - type: grid
+          id: panel-once
+          columns: 2
+          load: /demo/panels/once

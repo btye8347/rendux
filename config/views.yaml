@@ -27,6 +27,11 @@ views:
     route: /chat
     include: chat_demo.yaml
 
+  panels:
+    label: Panels
+    route: /panels
+    include: panels_demo.yaml
+
   ops:
     label: Ops
     route: /ops
@@ -113,7 +118,8 @@ views:
         # ── KPI row — each: + $item.* via $ctx.kpi ────────────────────────
         - type: grid
           id: ops-kpis
-          poll: 15s
+          load: /partials/ops/ops-kpis
+          every: 15s
           columns: 4
           gap: md
           space: lg
@@ -138,7 +144,8 @@ views:
 
             - type: stack
               id: ops-timeline
-              poll: 15s
+              load: /partials/ops/ops-timeline
+              every: 15s
               gap: sm
               children:
                 - widget: timeline

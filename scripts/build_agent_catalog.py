@@ -9,6 +9,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 WIDGETS_DIR = ROOT / "contracts" / "widgets"
+GRAMMAR = ROOT / "contracts" / "rdl-grammar.json"
+ENVELOPE = ROOT / "contracts" / "envelope.json"
 OUTPUT = ROOT / "contracts" / "catalog.verified.json"
 
 # Tiny usage snippets for few-shot grounding (optional per widget)
@@ -88,15 +90,33 @@ def build_catalog() -> dict:
             entry["example"] = SNIPPETS[data["name"]]
         widgets.append(entry)
 
-    return {
-        "version": "0.1.0",
+    grammar = json.loads(GRAMMAR.read_text(encoding="utf-8"))
+    layout = {
+        "container_types": grammar["container_types"],
+        "container_props": grammar.get("container_props", {}),
+    }
+    for key in ("grid_child_sizes", "shell", "page_tabs", "section_display"):
+        if key in grammar:
+            layout[key] = grammar[key]
+    catalog = {
+        "version": "0.2.0",
         "description": (
             "Closed vocabulary for LLM RDL authoring. "
             "Only these verified widgets may be emitted."
         ),
         "widget_count": len(widgets),
         "widgets": widgets,
+        "layout": layout,
     }
+    if ENVELOPE.exists():
+        env = json.loads(ENVELOPE.read_text(encoding="utf-8"))
+        catalog["panel_envelope"] = {
+            "description": env["description"],
+            "fields": env["fields"],
+            "required_by_state": env["required_by_state"],
+            "summary": env["summary"],
+        }
+    return catalog
 
 
 def main() -> int:

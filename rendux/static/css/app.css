@@ -1867,3 +1867,17 @@ body.rx-resizing { cursor: col-resize; user-select: none; }
 .rx-text-sm { margin: 0; font-size: 0.875rem; color: var(--rx-text-2); }
 .rx-text-sm + .rx-text-sm { margin-top: 0.5rem; }
 .rx-title-sm { margin: 0 0 0.5rem; font-size: 0.95rem; }
+
+/* ── Async panels (0.2, R-1) ─────────────────────────────────────────── */
+.rx-panel { position: relative; min-width: 0; }
+.rx-panel-body { display: contents; }
+.rx-panel-status:empty { display: none; }
+.rx-panel-status { display: flex; flex-direction: column; gap: var(--rx-space-xs, 0.25rem); margin-block-end: var(--rx-space-sm, 0.5rem); }
+.rx-panel-status .alert { padding-block: 0.4rem; }
+.rx-panel-dim, .rx-panel-body.rx-panel-dim > * { opacity: 0.55; }
+.rx-panel-age { margin: 0; font-size: 0.75rem; color: var(--rx-text-3, var(--rx-text-2)); }
+.rx-panel-skeleton { min-height: var(--rx-panel-min-h, 5rem); }
+.rx-panel[aria-busy="true"] .rx-panel-skeleton .skeleton-line { animation-duration: 1.4s; }
+@media (prefers-reduced-motion: reduce) {
+  .rx-panel .skeleton-line { animation: none; }
+}

@@ -88,6 +88,31 @@ min: 120                      # optional — min primary width px, default 120
 id: "pane-id"                 # optional
 ```
 
+### 2.2a Async panels (0.2, R-1)
+
+Any `stack`, `row`, `grid` or `section` with an `id` may load and refresh its content
+from the host:
+
+```yaml
+type: section
+id: panel-a
+heading: Panel A
+load: /partials/panel-a     # required for async; no built-in default path
+every: 30s                  # optional (500ms, 30s, 2m, 1h); omit for load-once
+pause_hidden: true          # default true: no polling while the tab is hidden; refresh on return
+stale_after: 3              # optional: intervals without a good answer before "stale"
+children: [ ... ]           # optional initial content; replaced by the first answer
+```
+
+The route answers rendered HTML, or the envelope in `contracts/envelope.json`
+(`state: ok | empty | error | stale`, `widget`, `props`, `message`, `source`,
+`updated_at`). RendUX renders envelopes on the server (requests carry
+`X-RendUX-Panel: <id>`) and the browser runtime shows: a skeleton until the first
+answer; the widget (ok); `empty_state` (empty); a compact "Can't reach {source}"
+alert above the last good content, dimmed (error); the last good content with
+"Updated {age} ago" (stale). `poll` / `poll_url` remain aliases of `every` / `load`
+for 0.2 with a lint warning; ids must be unique.
+
 ### 2.3 Shorthand nodes
 
 ```yaml
@@ -275,3 +300,4 @@ With context `{"kpi": [{"label": "CPU", "value": "82%", "status": "ok"}]}`, a co
 | Version | Changes |
 |---|---|
 | 0.1.0 | Initial spec: node types, sigils, contracts, linter, ops baseline widgets |
+| 0.2.0 | Async panels (R-1) and the other 0.2 roadmap items; see `docs/roadmap-0.2.md` |

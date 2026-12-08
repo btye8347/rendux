@@ -1,0 +1,47 @@
+{
+  "name": "panel-envelope",
+  "version": "0.2.0",
+  "description": "Answer an async panel route may return instead of HTML (R-1). RendUX renders it; the host never builds HTML for these states.",
+  "fields": {
+    "required": {
+      "state": { "type": "enum", "enum": ["ok", "empty", "error", "stale"] }
+    },
+    "optional": {
+      "widget": { "type": "string" },
+      "props": { "type": "object" },
+      "message": { "type": "string" },
+      "source": { "type": "string" },
+      "updated_at": { "type": "datetime" }
+    }
+  },
+  "required_by_state": {
+    "ok": ["widget"],
+    "empty": [],
+    "error": [],
+    "stale": []
+  },
+  "rendering": {
+    "loading": "Skeleton sized to the node until the first answer.",
+    "ok": "The widget with its props.",
+    "empty": "empty_state with message.",
+    "error": "Compact alert \"Can't reach {source}\" plus message; last good content kept beneath it, dimmed.",
+    "stale": "Last good content (or the widget given) with \"Updated {age} ago\"."
+  },
+  "summary": {
+    "required": {
+      "headline": { "type": "string" },
+      "status": { "type": "enum", "enum": ["ok", "warn", "error", "info"] }
+    },
+    "optional": {}
+  },
+  "transport": {
+    "request_headers": {
+      "X-RendUX-Panel": "id of the panel node making the request",
+      "Accept": "text/html, application/json"
+    },
+    "response_headers": {
+      "X-RendUX-State": "ok | empty | error | stale (set by RendUX when it renders an envelope)",
+      "X-RendUX-Updated-At": "the envelope's updated_at, when given"
+    }
+  }
+}

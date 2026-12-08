@@ -195,6 +195,20 @@ def validate_envelope(envelope: Any) -> list[str]:
     return errors
 
 
+# ── layout nodes ─────────────────────────────────────────────────────────────
+
+
+def validate_layout(nodes: list[Any], *, data: dict[str, Any] | None = None) -> list[str]:
+    """Lint RDL layout nodes strictly; return error messages only."""
+    from rendux.core.lint_rdl import RdlLinter
+
+    view: dict[str, Any] = {"workspace": {"layout": nodes}}
+    if data:
+        view["data"] = data
+    issues = RdlLinter(strict=True).lint_views_config({"views": {"fixture": view}})
+    return [f"{i.path}: {i.message}" for i in issues if i.level == "error"]
+
+
 # ── fixtures ─────────────────────────────────────────────────────────────────
 
 

@@ -1,5 +1,5 @@
 {
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Closed vocabulary for LLM RDL authoring. Only these verified widgets may be emitted.",
   "widget_count": 21,
   "widgets": [
@@ -888,5 +888,170 @@
         }
       }
     }
-  ]
+  ],
+  "layout": {
+    "container_types": [
+      "stack",
+      "row",
+      "grid",
+      "section",
+      "split"
+    ],
+    "container_props": {
+      "id": {
+        "type": "string",
+        "applies_to": "all",
+        "description": "Unique id; required for async panels and split panes."
+      },
+      "gap": {
+        "type": "enum",
+        "enum": [
+          "none",
+          "xs",
+          "sm",
+          "md",
+          "lg",
+          "xl"
+        ],
+        "applies_to": "all"
+      },
+      "space": {
+        "type": "enum",
+        "enum": [
+          "none",
+          "xs",
+          "sm",
+          "md",
+          "lg",
+          "xl"
+        ],
+        "applies_to": "all"
+      },
+      "columns": {
+        "type": "enum",
+        "enum": [
+          1,
+          2,
+          3,
+          4,
+          "auto"
+        ],
+        "applies_to": [
+          "grid"
+        ]
+      },
+      "heading": {
+        "type": "string",
+        "applies_to": [
+          "section"
+        ]
+      },
+      "description": {
+        "type": "string",
+        "applies_to": [
+          "section"
+        ]
+      },
+      "load": {
+        "type": "string",
+        "applies_to": [
+          "stack",
+          "row",
+          "grid",
+          "section"
+        ],
+        "description": "R-1: host route that answers with HTML or a panel envelope (contracts/envelope.json). No built-in default path."
+      },
+      "every": {
+        "type": "duration",
+        "applies_to": [
+          "stack",
+          "row",
+          "grid",
+          "section"
+        ],
+        "description": "R-1: refresh interval (500ms, 30s, 2m, 1h); omit for load-once. Requires load."
+      },
+      "pause_hidden": {
+        "type": "bool",
+        "default": true,
+        "applies_to": [
+          "stack",
+          "row",
+          "grid",
+          "section"
+        ],
+        "description": "R-1: no polling while the tab is hidden; one refresh on return."
+      },
+      "stale_after": {
+        "type": "int",
+        "min": 1,
+        "applies_to": [
+          "stack",
+          "row",
+          "grid",
+          "section"
+        ],
+        "description": "R-1: intervals without a good answer before the panel shows its age as stale."
+      }
+    }
+  },
+  "panel_envelope": {
+    "description": "Answer an async panel route may return instead of HTML (R-1). RendUX renders it; the host never builds HTML for these states.",
+    "fields": {
+      "required": {
+        "state": {
+          "type": "enum",
+          "enum": [
+            "ok",
+            "empty",
+            "error",
+            "stale"
+          ]
+        }
+      },
+      "optional": {
+        "widget": {
+          "type": "string"
+        },
+        "props": {
+          "type": "object"
+        },
+        "message": {
+          "type": "string"
+        },
+        "source": {
+          "type": "string"
+        },
+        "updated_at": {
+          "type": "datetime"
+        }
+      }
+    },
+    "required_by_state": {
+      "ok": [
+        "widget"
+      ],
+      "empty": [],
+      "error": [],
+      "stale": []
+    },
+    "summary": {
+      "required": {
+        "headline": {
+          "type": "string"
+        },
+        "status": {
+          "type": "enum",
+          "enum": [
+            "ok",
+            "warn",
+            "error",
+            "info"
+          ]
+        }
+      },
+      "optional": {}
+    }
+  }
 }
