@@ -1,0 +1,5 @@
+{"items": [
+  {"label": "A1", "href": "/a1", "group": "A"},
+  {"label": "B1", "href": "/b1", "group": "B"},
+  {"label": "A2", "href": "/a2", "group": "A"}
+]}

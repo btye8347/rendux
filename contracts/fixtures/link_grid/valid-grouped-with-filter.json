@@ -1,0 +1,11 @@
+{
+  "title": "Links",
+  "filter": true,
+  "items": [
+    {"label": "Mail", "href": "https://mail.example.org/", "group": "Daily", "description": "Inbox", "status": "ok", "icon": "M"},
+    {"label": "Calendar", "href": "https://cal.example.org/", "group": "Daily", "status": "warn"},
+    {"label": "Docs", "href": "/docs", "group": "Reference", "description": "Handbook"},
+    {"label": "Status", "href": "/status", "group": "Reference", "status": "error"},
+    {"label": "Backups", "href": "/backups", "group": "Admin", "status": "unknown"}
+  ]
+}
