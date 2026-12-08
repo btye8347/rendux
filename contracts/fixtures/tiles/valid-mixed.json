@@ -1,0 +1,6 @@
+{"type": "section", "id": "overview", "heading": "Overview", "display": "tiles", "children": [
+  {"widget": "status_grid", "title": "Checks", "items": [{"label": "A", "status": "ok"}, {"label": "B", "status": "error"}],
+   "summary": {"headline": "1 down", "status": "error"}},
+  {"widget": "item_list", "title": "Recent", "items": [{"title": "One"}], "summary": {"headline": "1 new", "status": "info"}},
+  {"widget": "alert", "message": "No summary, renders normally"}
+]}
