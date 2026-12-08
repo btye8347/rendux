@@ -9,7 +9,7 @@ In a new project:
 ```toml
 # pyproject.toml
 dependencies = [
-  "rendux @ git+ssh://git@github.com/btye8347/rendux.git@v0.1.0b1",
+  "rendux @ git+ssh://git@10.10.1.10:2222/bryan/rendux.git@v0.2.0b1",
   "uvicorn[standard]>=0.35.0",
 ]
 ```

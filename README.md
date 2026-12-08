@@ -4,13 +4,13 @@
 
 | | |
 |---|---|
-| **Version** | `0.1.0b1` (beta) |
+| **Version** | `0.2.0b1` (beta) |
 | **Python** | ≥ 3.12 |
-| **Install** | Private git dependency (not on PyPI) |
+| **Install** | Private git dependency on Forgejo (not on PyPI; GitHub is a mirror) |
 | **License** | Proprietary — see [LICENSE](LICENSE) |
 
 ```bash
-uv add "rendux @ git+ssh://git@github.com/btye8347/rendux.git@v0.1.0b1"
+uv add "rendux @ git+ssh://git@10.10.1.10:2222/bryan/rendux.git@v0.2.0b1"
 ```
 
 ---
@@ -27,10 +27,11 @@ You keep domain logic and routes. RendUX renders the shell and widgets from conf
 
 ---
 
-## Features (0.1 beta)
+## Features (0.2 beta)
 
 - **RDL layouts** — `grid` / `stack` / `section` / `split`, `$ctx` / `$item`, `each:`
-- **21 verified widgets** — ops + admin + chat (`stat_card`, `data_table`, `form`, `modal`, `chat`, …)
+- **24 verified widgets** — ops + admin + chat (`stat_card`, `data_table`, `form`, `modal`, `chat`, `link_grid`, `agenda`, `media_image`, …)
+- **0.2** — async panels with a JSON envelope, named grid sizes, shell header slots, tabs as page sections, section tiles, streaming docked chat, strict CSP and CSRF (see `CHANGELOG.md`, `docs/roadmap-0.2.md`)
 - **Strict compile loop** — linter + strict renderer; agent-friendly JSON errors
 - **Host integration API** — `configure_app` / `render_view`
 - **Themes** — light/dark/system + YAML custom themes
@@ -40,24 +41,24 @@ You keep domain logic and routes. RendUX renders the shell and widgets from conf
 
 ## Install in your application
 
-Requires SSH (or HTTPS token) access to this private repo. **Pin the tag.**
+Requires SSH access to the Forgejo repo (a read-only deploy key is enough). **Pin the tag.**
 
 ### uv
 
 ```bash
-uv add "rendux @ git+ssh://git@github.com/btye8347/rendux.git@v0.1.0b1"
+uv add "rendux @ git+ssh://git@10.10.1.10:2222/bryan/rendux.git@v0.2.0b1"
 ```
 
 ### pip / pyproject.toml
 
 ```toml
 dependencies = [
-  "rendux @ git+ssh://git@github.com/btye8347/rendux.git@v0.1.0b1",
+  "rendux @ git+ssh://git@10.10.1.10:2222/bryan/rendux.git@v0.2.0b1",
 ]
 ```
 
 ```bash
-pip install "rendux @ git+ssh://git@github.com/btye8347/rendux.git@v0.1.0b1"
+pip install "rendux @ git+ssh://git@10.10.1.10:2222/bryan/rendux.git@v0.2.0b1"
 ```
 
 Verify:
@@ -215,7 +216,7 @@ tests/
 ## Versioning & status
 
 - **`0.1.0b1`** — first private beta; API may still shift before `0.1.0`
-- Pin **`v0.1.0b1`** (or a commit SHA) in host apps — do not float on `master` unless you accept breakage
+- Pin **`v0.2.0b1`** (or a commit SHA) in host apps — do not float on `master` unless you accept breakage
 - **21 / 40** widgets verified; unverified stubs are skipped by prop lint until audited
 - Not published to PyPI (`Private :: Do Not Upload`)
 

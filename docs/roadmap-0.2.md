@@ -239,7 +239,7 @@ order, smallest dependency first: R-13, R-1, R-6, R-10, R-7, R-4, R-11, R-9, R-2
 | R-11 | released in a3 (fixtures `item_list/`) | v0.2.0a3 |
 | R-12 | verified in a4 (test `tests/test_theme_02.py`) | v0.2.0a4 |
 | R-13 | released in a1 (fixtures `csrf/`) | v0.2.0a1 |
-| R-14 | contract agreed 2026-12-08 | — |
+| R-14 | released 2026-12-08 (install from the tag verified in a clean venv) | v0.2.0b1 |
 
 ## Later (not 0.2)
 

@@ -7,12 +7,13 @@ You do not need to clone this repo to run production — only to develop RendUX 
 
 ## 1. Add the dependency
 
-Pin a release tag:
+Pin a release tag. The repo lives on Forgejo (GitHub is only a mirror); a read-only
+deploy key is enough for `git+ssh`:
 
 ```toml
 # pyproject.toml
 dependencies = [
-  "rendux @ git+ssh://git@github.com/btye8347/rendux.git@v0.1.0b1",
+  "rendux @ git+ssh://git@10.10.1.10:2222/bryan/rendux.git@v0.2.0b1",
 ]
 ```
 
@@ -288,7 +289,7 @@ See `examples/consumer/` in this repository for a tiny host app layout you can c
 
 ---
 
-## 10. Support boundaries (0.1 beta)
+## 10. Support boundaries (0.2 beta)
 
 **Supported**
 

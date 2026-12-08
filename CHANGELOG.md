@@ -3,6 +3,34 @@
 Items refer to `docs/roadmap-0.2.md` (R-n). Fixtures for each item live in
 `contracts/fixtures/<feature>/` and ship in the wheel.
 
+## 0.2.0b1 — 2026-12-08
+
+First 0.2 beta: every required item **R-1** to **R-14**, plus the optional **R-5**.
+Install (R-14):
+
+```bash
+pip install "rendux @ git+ssh://git@10.10.1.10:2222/bryan/rendux.git@v0.2.0b1"
+```
+
+### Contract changes since 0.1
+
+- `contracts/rdl-grammar.json` 0.2.0: async panel keys `load`, `every`,
+  `pause_hidden`, `stale_after` (`poll`/`poll_url` deprecated, removed in 0.3); grid
+  child `size`; `shell.header`; `workspace.tabs` / `sections`; section `display: tiles`;
+  universal `summary` prop.
+- New: `contracts/envelope.json` (panel answers), `contracts/chat-events.json`
+  (chat stream), `contracts/fixtures/` (valid, edge and invalid examples for every
+  0.2 feature; shipped in the wheel).
+- Widgets: new `link_grid`, `media_image`, `agenda`; `status_grid`, `item_list`
+  and `chat` extended. Contracts may set `strict_validate`; new types `datetime`,
+  `date_or_datetime`, `duration`, `int`, `ratio`.
+
+### Changed
+
+- Install docs point at the Forgejo repo and tag `v0.2.0b1`.
+
+Item by item, see the alpha entries below.
+
 ## 0.2.0a4 — 2026-12-08
 
 Holds **R-2**, **R-3**, **R-8**, **R-5** and **R-12** (plus everything in a1 to a3).
