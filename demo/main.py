@@ -1,15 +1,24 @@
 from __future__ import annotations
 
+import hashlib
+import hmac
+import secrets
 import uuid
 from datetime import datetime
 from pathlib import Path
 
-from fastapi import FastAPI, Request
+from fastapi import Depends, FastAPI, Request
 from fastapi.responses import HTMLResponse, JSONResponse
 
 from rendux import __version__
 from rendux.core.layout import LayoutConfigError, LayoutRenderer
-from rendux.integration import configure_app, create_templates, render_view
+from rendux.integration import (
+    add_strict_csp,
+    configure_app,
+    create_templates,
+    csrf,
+    render_view,
+)
 from rendux.views.service import ViewConfigService
 
 from demo.ops_context import build_ops_view_ctx
@@ -18,6 +27,22 @@ PACKAGE_ROOT = Path(__file__).resolve().parent
 PROJECT_ROOT = PACKAGE_ROOT.parent
 
 templates = create_templates(PACKAGE_ROOT / "templates")
+
+# Demo session + CSRF: a random session id cookie; the token is an HMAC of it.
+# A real host keeps its own session store; RendUX only carries the token.
+_SESSION_COOKIE = "rx_demo_sid"
+_DEMO_SECRET = secrets.token_bytes(32)
+
+
+def _session_id(request: Request) -> str:
+    return getattr(request.state, "rx_sid", None) or request.cookies.get(_SESSION_COOKIE, "")
+
+
+def demo_csrf_token(request: Request) -> str:
+    sid = _session_id(request)
+    if not sid:
+        return ""
+    return hmac.new(_DEMO_SECRET, sid.encode(), hashlib.sha256).hexdigest()
 
 
 def create_app() -> FastAPI:
@@ -28,7 +53,19 @@ def create_app() -> FastAPI:
         views_yaml=PROJECT_ROOT / "config" / "views.yaml",
         themes_yaml=PROJECT_ROOT / "config" / "themes.yaml",
         templates=templates,
+        csrf_token=demo_csrf_token,
     )
+    add_strict_csp(app)
+
+    @app.middleware("http")
+    async def _demo_session(request: Request, call_next):  # type: ignore[no-untyped-def]
+        sid = request.cookies.get(_SESSION_COOKIE)
+        new = not sid
+        request.state.rx_sid = sid or secrets.token_urlsafe(16)
+        response = await call_next(request)
+        if new:
+            response.set_cookie(_SESSION_COOKIE, request.state.rx_sid, httponly=True, samesite="strict")
+        return response
 
     @app.get("/health")
     def health() -> dict[str, str]:
@@ -111,7 +148,11 @@ def create_app() -> FastAPI:
             },
         )
 
-    @app.post("/partials/chat/send", response_class=HTMLResponse)
+    @app.post(
+        "/partials/chat/send",
+        response_class=HTMLResponse,
+        dependencies=[Depends(csrf.protect)],
+    )
     async def chat_send(request: Request) -> HTMLResponse:
         """Demo host endpoint — append user + mock assistant bubbles."""
         form = await request.form()

@@ -1,14 +1,19 @@
 /* RendUX Theme Manager
    Reads/writes data-theme on <html> and persists preference to localStorage.
-   The anti-FOUC inline script in base.html handles the initial theme application
-   before this file loads. */
+   theme-init.js (loaded in <head>) applies the initial theme before first paint.
+   Buttons opt in with data-rx-action="theme" data-rx-theme="<id>"; rendux.js
+   delegates the click to RendUX.setTheme. */
 
 (function () {
   var STORAGE_KEY = 'rx-theme';
 
+  function systemDark() {
+    try { return window.matchMedia('(prefers-color-scheme: dark)').matches; } catch (e) { return false; }
+  }
+
   function resolve(preference) {
     if (preference === 'system') {
-      return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+      return systemDark() ? 'dark' : 'light';
     }
     return preference;
   }
@@ -30,13 +35,15 @@
   window.RendUX = window.RendUX || {};
 
   window.RendUX.setTheme = function (preference) {
-    localStorage.setItem(STORAGE_KEY, preference);
+    try { localStorage.setItem(STORAGE_KEY, preference); } catch (e) { /* storage blocked */ }
     applyTheme(preference);
   };
 
   window.RendUX.getTheme = function () {
-    return localStorage.getItem(STORAGE_KEY) || 'system';
+    try { return localStorage.getItem(STORAGE_KEY) || 'system'; } catch (e) { return 'system'; }
   };
+
+  window.RendUX.resolveTheme = resolve;
 
   /* Sync UI once DOM is ready */
   document.addEventListener('DOMContentLoaded', function () {
@@ -44,9 +51,11 @@
   });
 
   /* Follow system changes when preference is "system" */
-  window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', function () {
-    if (window.RendUX.getTheme() === 'system') {
-      applyTheme('system');
-    }
-  });
+  try {
+    window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', function () {
+      if (window.RendUX.getTheme() === 'system') {
+        applyTheme('system');
+      }
+    });
+  } catch (e) { /* old browser */ }
 })();

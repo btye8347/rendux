@@ -5,12 +5,13 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{% block title %}{{ title|default("RendUX") }}{% endblock %}</title>
     <link rel="icon" href="data:,">
-    <!-- Anti-FOUC: apply stored theme before first paint -->
-    <script>
-      (function(){var t=localStorage.getItem('rx-theme')||'system';var r=t==='system'?(window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'):t;document.documentElement.dataset.theme=r;document.documentElement.dataset.themePreference=t;})();
-    </script>
+    {%- set _csrf = rx_csrf_token(request) if rx_csrf_token is defined and request is defined else "" %}
+    {% if _csrf %}<meta name="rx-csrf-token" content="{{ _csrf }}">{% endif %}
+    <meta name="htmx-config" content='{"includeIndicatorStyles":false,"allowEval":false,"allowScriptTags":false}'>
+    {# Anti-FOUC: apply stored theme before first paint (vendored file, CSP-safe) #}
+    <script src="/static/js/theme-init.js"></script>
     <link rel="stylesheet" href="/static/css/themes.css">
-    {% if custom_theme_css %}<style>{{ custom_theme_css }}</style>{% endif %}
+    {% if custom_theme_css %}<link rel="stylesheet" href="{{ rx_theme_css_url|default('/_rendux/themes.css') }}">{% endif %}
     <link rel="stylesheet" href="/static/css/app.css">
     {% block styles %}{% endblock %}
     {% block head_scripts %}{% endblock %}
@@ -18,6 +19,7 @@
   <body>
     {% block content %}{% endblock %}
     <script src="/static/js/theme.js"></script>
+    <script src="/static/js/rendux.js"></script>
     {% block body_scripts %}{% endblock %}
   </body>
 </html>

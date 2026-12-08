@@ -1849,3 +1849,21 @@ a.item-title:hover { color: var(--rx-accent); }
   font-size: 0.72rem;
   color: var(--rx-text-3);
 }
+
+/* ── CSP-safe utilities (0.2, R-13) ─────────────────────────────────────
+   Replace inline style="" attributes so a host can set style-src 'self'. */
+[hidden] { display: none !important; }
+.rx-m-0 { margin: 0; }
+.app-shell-blank { grid-template-rows: minmax(0, 1fr); }
+.nav-theme-sep { margin: 0 0.25rem; color: var(--rx-nav-text); font-size: 0.7rem; opacity: 0.4; }
+body.rx-resizing { cursor: col-resize; user-select: none; }
+.rx-fading { opacity: 0; transition: opacity 0.3s ease; }
+@media (prefers-reduced-motion: reduce) { .rx-fading { transition: none; } }
+/* HTMX indicator styles (htmx's own injected <style> is disabled for CSP) */
+.htmx-indicator { opacity: 0; }
+.htmx-request .htmx-indicator, .htmx-request.htmx-indicator { opacity: 1; transition: opacity 200ms ease-in; }
+:focus-visible { outline: 2px solid var(--rx-accent, currentColor); outline-offset: 2px; }
+.rx-pad-block { padding: 0.75rem 0; }
+.rx-text-sm { margin: 0; font-size: 0.875rem; color: var(--rx-text-2); }
+.rx-text-sm + .rx-text-sm { margin-top: 0.5rem; }
+.rx-title-sm { margin: 0 0 0.5rem; font-size: 0.95rem; }

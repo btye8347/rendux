@@ -3,7 +3,7 @@
   {% if label %}<div class="form-label">{{ label }}</div>{% endif %}
   <input class="multi-select-filter form-input"
          placeholder="{{ filter_placeholder|default('Filter…') }}"
-         oninput="(function(v,id){document.querySelectorAll('#'+id+' .ms-item').forEach(function(el){el.style.display=el.querySelector('span').textContent.toLowerCase().includes(v.toLowerCase())?'':'none'})})(this.value,'{{ _id }}')">
+         data-rx-filter="{{ _id }}" data-rx-filter-item=".ms-item">
   <div class="multi-select-list">
     {% for opt in options|default([]) %}
     <label class="ms-item">

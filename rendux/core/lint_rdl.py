@@ -18,6 +18,10 @@ from rendux.core.contracts import (
 )
 
 _CTX_RE = re.compile(r"^\$ctx\.(.+)$")
+# R-13: raw HTML in a prop that a strict CSP (script-src/style-src 'self') blocks.
+_CSP_UNSAFE_RE = re.compile(
+    r"<script|<style|\son[a-z]+\s*=|hx-on|(?<![\w-])style\s*=|javascript:", re.IGNORECASE
+)
 _ITEM_RE = re.compile(r"^\$item\.(.+)$")
 
 LintLevel = Literal["error", "warning", "note"]
@@ -220,6 +224,18 @@ class RdlLinter:
                       f"{value!r} outside each: block (runtime resolves to empty string)",
                   )
 
+      # R-13: literal HTML that breaks a strict CSP
+      for key, value in props_on_node.items():
+          for text in _iter_strings(value):
+              if _CSP_UNSAFE_RE.search(text):
+                  self._add(
+                      "warning",
+                      f"{path}.{key}",
+                      "inline script, handler or style attribute breaks a strict CSP "
+                      "(use classes and RendUX data-rx-* hooks)",
+                  )
+                  break
+
       # Item schema when static list is available
       self._lint_static_collection(node, contract, path, static_data)
 
@@ -388,6 +404,17 @@ class RdlLinter:
           return
       if expect_list and not isinstance(resolved, list):
           self._add("error", path, f"{ref!r} must resolve to a list for each:")
+
+
+def _iter_strings(value: Any):
+    if isinstance(value, str):
+        yield value
+    elif isinstance(value, list):
+        for v in value:
+            yield from _iter_strings(v)
+    elif isinstance(value, dict):
+        for v in value.values():
+            yield from _iter_strings(v)
 
 
 def _resolve_path(data: dict[str, Any], dotted: str) -> Any:

@@ -8,7 +8,7 @@
     {% if searchable %}
     <input class="data-table-search form-input"
            placeholder="Search…"
-           oninput="(function(v){document.querySelectorAll('#{{ _id }} tbody tr').forEach(function(r){r.style.display=r.textContent.toLowerCase().includes(v.toLowerCase())?'':'none'})})(this.value)">
+           data-rx-filter="{{ _id }}" data-rx-filter-item="tbody tr">
     {% endif %}
   </div>
   {% endif %}

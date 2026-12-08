@@ -3,19 +3,19 @@
 {% with _width = width|default("360px") %}
 <div class="widget-drawer-trigger">
   <button class="btn btn-secondary btn-md"
-          onclick="document.getElementById('{{ _id }}').showModal()">
+          type="button" data-rx-action="dialog-open" data-rx-target="{{ _id }}">
     {{ trigger_label|default("Open") }}
   </button>
 </div>
 
 <dialog id="{{ _id }}"
         class="widget-drawer drawer-{{ _side }}"
-        style="--drawer-size: {{ _width }}"
-        onclick="if(event.target===this)this.close()">
+        data-rx-style="--drawer-size: {{ _width }}"
+        data-rx-backdrop-close>
   <div class="drawer-inner">
     <div class="drawer-header">
       <span class="drawer-title">{{ title|default("") }}</span>
-      <button class="drawer-close" onclick="document.getElementById('{{ _id }}').close()" aria-label="Close">✕</button>
+      <button type="button" class="drawer-close" data-rx-action="dialog-close" data-rx-target="{{ _id }}" aria-label="Close">✕</button>
     </div>
     <div class="drawer-body">
       {{ body|default("Drawer content goes here.") }}

@@ -126,7 +126,7 @@ data:
       label: Code
       url: /partials/tab/code
     target: tab-demo-content
-    initial_content: <p style='padding:0.75rem 0; font-size:0.875rem; color:#4a5563; margin:0;'>Loading
+    initial_content: <p class='rx-text-sm'>Loading
       overview…</p>
   toast_buttons:
   - label: Success
@@ -487,9 +487,9 @@ data:
     pane_id: demo
     initial_primary: 45%
     min_primary: 140
-    primary: <h3 style='margin:0 0 0.5rem;font-size:0.95rem;'>Primary Panel</h3><p style='color:var(--rx-text-2);font-size:0.85rem;margin:0;'>Drag
+    primary: <h3 class='rx-title-sm'>Primary Panel</h3><p class='rx-text-sm'>Drag
       the handle to resize. This side can hold a file tree, nav list, config form, or any widget.</p>
-    secondary: <h3 style='margin:0 0 0.5rem;font-size:0.95rem;'>Secondary Panel</h3><p style='color:var(--rx-text-2);font-size:0.85rem;margin:0;'>Detail
+    secondary: <h3 class='rx-title-sm'>Secondary Panel</h3><p class='rx-text-sm'>Detail
       view, preview, or output goes here. Scrolls independently of the primary side.</p>
   context_menu_demo:
     menu_id: demo

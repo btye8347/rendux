@@ -2,12 +2,14 @@
 
 from __future__ import annotations
 
+import hmac
 import os
+import secrets
 from pathlib import Path
 from typing import Any, Callable
 
-from fastapi import FastAPI, Request
-from fastapi.responses import HTMLResponse
+from fastapi import FastAPI, HTTPException, Request
+from fastapi.responses import HTMLResponse, Response
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
@@ -17,6 +19,81 @@ from rendux.core.themes import ThemeService
 from rendux.paths import static_dir, templates_dir
 from rendux.views.routes import router as views_router
 from rendux.views.service import ViewConfigService
+
+
+# ── strict CSP (R-13) ────────────────────────────────────────────────────────
+
+#: The Content-Security-Policy RendUX pages run under: no inline script or
+#: style, no third-party origin. Hosts may add their own sources.
+STRICT_CSP = (
+    "default-src 'self'; img-src 'self' data:; style-src 'self'; "
+    "script-src 'self'; frame-ancestors 'none'"
+)
+
+THEME_CSS_PATH = "/_rendux/themes.css"
+
+
+def add_strict_csp(app: FastAPI, policy: str = STRICT_CSP) -> None:
+    """Send ``Content-Security-Policy: <policy>`` on every response of ``app``."""
+
+    @app.middleware("http")
+    async def _rendux_csp(request: Request, call_next):  # type: ignore[no-untyped-def]
+        response = await call_next(request)
+        response.headers.setdefault("Content-Security-Policy", policy)
+        return response
+
+
+# ── CSRF (R-13) ──────────────────────────────────────────────────────────────
+
+TokenProvider = Callable[[Request], "str | None"]
+
+
+class Csrf:
+    """CSRF helper: the host owns the token, RendUX carries it.
+
+    The host passes ``csrf_token=<callable(request) -> str | None>`` to
+    :func:`configure_app` (one token per session). RendUX renders it in
+    ``<meta name="rx-csrf-token">``; ``rendux.js`` sends it in the
+    ``X-CSRF-Token`` header on every non-GET HTMX request and on chat POSTs.
+    The host checks it with :meth:`check` or the :meth:`protect` dependency.
+    """
+
+    header = "X-CSRF-Token"
+    meta_name = "rx-csrf-token"
+    safe_methods = frozenset({"GET", "HEAD", "OPTIONS", "TRACE"})
+
+    @staticmethod
+    def new_token() -> str:
+        """A fresh random token (URL-safe, 256 bits)."""
+        return secrets.token_urlsafe(32)
+
+    @staticmethod
+    def token_for(request: Request) -> str:
+        """The token for this request from the host's provider, or ``""``."""
+        provider: TokenProvider | None = getattr(request.app.state, "rendux_csrf_provider", None)
+        if provider is None:
+            return ""
+        return provider(request) or ""
+
+    def matches(self, sent: str | None, expected: str | None) -> bool:
+        """Constant-time comparison; empty values never match."""
+        if not sent or not expected:
+            return False
+        return hmac.compare_digest(str(sent), str(expected))
+
+    def check(self, request: Request) -> bool:
+        """True when the request is safe (GET…) or carries the right header."""
+        if request.method.upper() in self.safe_methods:
+            return True
+        return self.matches(request.headers.get(self.header), self.token_for(request))
+
+    def protect(self, request: Request) -> None:
+        """FastAPI dependency: ``Depends(csrf.protect)`` refuses with 403."""
+        if not self.check(request):
+            raise HTTPException(status_code=403, detail="CSRF token missing or invalid")
+
+
+csrf = Csrf()
 
 
 def create_templates(
@@ -37,6 +114,7 @@ def configure_app(
     strict: bool | None = None,
     mount_static_at: str | None = "/static",
     include_views_api: bool = True,
+    csrf_token: TokenProvider | None = None,
 ) -> Jinja2Templates:
     """Wire RendUX services onto a FastAPI app.
 
@@ -54,6 +132,9 @@ def configure_app(
         Mount point for RendUX static assets, or ``None`` to skip.
     include_views_api:
         Include the built-in ``/api/views…`` router.
+    csrf_token:
+        Optional ``callable(request) -> str`` returning the session's CSRF
+        token. RendUX renders it in a meta tag and sends it on POSTs (R-13).
     """
     if templates is None:
         templates = create_templates(*(extra_template_dirs or []))
@@ -70,11 +151,21 @@ def configure_app(
     views_service.compile_models()
     app.state.services.register("views", views_service)
 
+    app.state.rendux_csrf_provider = csrf_token
+    templates.env.globals["rx_csrf_token"] = csrf.token_for
+    templates.env.globals["rx_theme_css_url"] = THEME_CSS_PATH
+
     if themes_yaml is not None:
         theme_service = ThemeService.from_yaml(Path(themes_yaml))
         app.state.services.register("themes", theme_service)
         templates.env.globals["theme_list"] = theme_service.list_themes()
-        templates.env.globals["custom_theme_css"] = theme_service.generate_css()
+        theme_css = theme_service.generate_css()
+        templates.env.globals["custom_theme_css"] = theme_css
+
+        # Served as a stylesheet, not an inline <style>, for style-src 'self'.
+        @app.get(THEME_CSS_PATH, include_in_schema=False)
+        def _rendux_theme_css() -> Response:
+            return Response(theme_css, media_type="text/css")
     else:
         templates.env.globals.setdefault("theme_list", [])
         templates.env.globals.setdefault("custom_theme_css", "")

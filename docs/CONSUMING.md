@@ -198,6 +198,37 @@ See `docs/agent/ADVERSARIAL_TEST_PLAN.md` for cold-start validation methodology.
 
 ---
 
+## 7a. Strict CSP and CSRF (0.2, R-13)
+
+RendUX pages carry no inline `<script>`, no `on*=`/`hx-on` handlers and no `style=""`
+attributes; all behaviour lives in vendored files under `/static/js/` (`theme-init.js`,
+`theme.js`, `rendux.js`) and widgets declare `data-rx-*` hooks instead. A host can
+therefore send:
+
+```
+Content-Security-Policy: default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; frame-ancestors 'none'
+```
+
+```python
+from fastapi import Depends
+from rendux.integration import STRICT_CSP, add_strict_csp, configure_app, csrf
+
+configure_app(app, views_yaml=..., csrf_token=lambda request: my_session_token(request))
+add_strict_csp(app)            # or set STRICT_CSP from your proxy
+
+@app.post("/things", dependencies=[Depends(csrf.protect)])
+def create_thing(): ...
+```
+
+`csrf_token` returns the token for the request's session (the host owns sessions;
+`csrf.new_token()` makes one). RendUX renders it in `<meta name="rx-csrf-token">` and
+`rendux.js` sends it as `X-CSRF-Token` on every non-GET HTMX request and on chat
+POSTs. `csrf.protect` refuses a missing or wrong header with 403; `csrf.check(request)`
+returns a bool. Custom theme CSS is served from `/_rendux/themes.css` rather than an
+inline `<style>`. In your own templates and RDL strings use classes, not `style=`; the
+linter warns on literal HTML that a strict CSP would block. Request cases live in
+`contracts/fixtures/csrf/`.
+
 ## 8. Environment
 
 | Variable | Effect |

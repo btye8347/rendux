@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import re
+
 from pathlib import Path
 
 from jinja2 import Environment, FileSystemLoader
@@ -34,9 +36,12 @@ def test_chat_http_renders_thread_and_composer():
 
 def test_chat_send_appends_message_pair():
     client = TestClient(create_app())
+    page = client.get("/chat")
+    token = re.search(r'name="rx-csrf-token" content="([^"]+)"', page.text).group(1)
     response = client.post(
         "/partials/chat/send",
         data={"message": "Hello RendUX"},
+        headers={"X-CSRF-Token": token},
     )
     assert response.status_code == 200
     assert "chat-message-user" in response.text
