@@ -1,6 +1,45 @@
 # Changelog
 
-## Unreleased
+Items refer to `docs/roadmap-0.2.md` (R-n). Fixtures for each item live in
+`contracts/fixtures/<feature>/` and ship in the wheel.
+
+## 0.2.0a1 — 2026-12-08
+
+Pre-release for consumers to try. Holds **R-13** and **R-1**.
+
+### Added
+
+- **R-13 Strict CSP and CSRF.** No inline `<script>`, `on*=`/`hx-on` handlers or
+  `style=""` anywhere in RendUX templates; behaviour lives in vendored
+  `static/js/theme-init.js`, `theme.js` and the new `rendux.js` (`data-rx-*` hooks).
+  `rendux.integration.STRICT_CSP`, `add_strict_csp(app)`, and `csrf` (`csrf_token=`
+  provider on `configure_app`, `<meta name="rx-csrf-token">`, `X-CSRF-Token` on non-GET
+  HTMX requests, `Depends(csrf.protect)` → 403). Custom theme CSS served from
+  `/_rendux/themes.css`. Linter warns on CSP-unsafe literal HTML. Fixtures: `csrf/`.
+- **R-1 Async panels.** `load`, `every`, `pause_hidden`, `stale_after` on any
+  `stack|row|grid|section` with an `id`. Host answers HTML or the envelope in
+  `contracts/envelope.json`; `PanelEnvelopeMiddleware` (on by default) and
+  `panel_response()` render envelopes. Loading skeleton, empty, error (last good
+  content dimmed), stale ("Updated {age} ago"); no requests while the tab is hidden,
+  one on return. Demo `/panels`. Fixtures: `panel-envelope/`, `async-panel/`.
+- `rendux.core.validate`: `validate_props`, `validate_envelope`, `validate_layout`,
+  `iter_fixtures`, `fixtures_dir` — consumers check their data against the same
+  contracts and fixtures RendUX tests.
+- Verified catalog gains `layout` (container props) and `panel_envelope` sections.
+
+### Changed (breaking for 0.1 hosts)
+
+- The hard-coded `/partials/ops/<id>` poll path is gone: async containers need
+  `load:`. `poll` / `poll_url` still work as aliases of `every` / `load` with a lint
+  warning, until 0.3.
+- Containers render their `id` as an HTML id whenever one is set.
+- `lint_views_file` follows `include:` fragments, so included pages are linted too.
+- Templates with inline handlers (`theme_switcher`, `drawer`, `modal`, `toast`,
+  `code_block`, `command_palette`, `context_menu`, `data_table`, `multi_select`,
+  `file_drop`, `split_pane`, `tabs`, `chat`) now need `rendux.js`, which the base
+  template loads.
+
+## Unreleased (before 0.2)
 
 ### Added
 

@@ -18,8 +18,12 @@ from rendux.paths import catalog_verified_path, contracts_dir, static_dir, templ
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 
 
-def test_version_is_beta():
-    assert rendux.__version__ == "0.1.0b1"
+def test_version_matches_pyproject():
+    import tomllib
+
+    meta = tomllib.loads((PROJECT_ROOT / "pyproject.toml").read_text(encoding="utf-8"))
+    assert rendux.__version__ == meta["project"]["version"]
+    assert rendux.__version__.startswith("0.2.0")
 
 
 def test_paths_resolve():
@@ -75,7 +79,7 @@ def test_wheel_build_includes_contracts():
         )
     assert result.returncode == 0, result.stdout + result.stderr
 
-    wheels = list(dist.glob("rendux-*.whl"))
+    wheels = sorted(dist.glob(f"rendux-{rendux.__version__}-*.whl"))
     assert wheels, "expected a wheel in dist/"
     import zipfile
 
@@ -84,3 +88,7 @@ def test_wheel_build_includes_contracts():
     assert any(n.startswith("rendux/contracts/widgets/") for n in names)
     assert any(n.endswith("stat_card.json") for n in names)
     assert any("templates/widgets/stat_card.html" in n for n in names)
+    # 0.2: fixtures, envelope contract and the CSP-safe behaviour layer ship too.
+    assert any(n.startswith("rendux/contracts/fixtures/") and n.endswith(".json") for n in names)
+    assert "rendux/contracts/envelope.json" in names
+    assert "rendux/static/js/rendux.js" in names
