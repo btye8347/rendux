@@ -1,0 +1,1 @@
+{"type": "section", "id": "panel-a", "heading": "Panel A", "load": "/partials/panel-a", "every": "30s", "pause_hidden": true, "stale_after": 3, "children": [{"widget": "stat_card", "label": "Loading", "value": "-"}]}

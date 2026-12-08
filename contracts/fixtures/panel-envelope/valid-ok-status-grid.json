@@ -1,0 +1,1 @@
+{"state": "ok", "widget": "status_grid", "props": {"title": "Checks", "items": [{"label": "Alpha", "status": "ok"}, {"label": "Beta", "status": "error", "detail": "timed out"}]}, "updated_at": "2026-12-08T14:32:00-06:00"}

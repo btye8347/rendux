@@ -1,0 +1,1 @@
+{"state": "ok", "widget": "alert", "props": {"variant": "info", "message": "A very long sentence that keeps going to check that wrapping works in a narrow panel at 375 px wide without breaking the layout or overflowing sideways in any way at all."}}
